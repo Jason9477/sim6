@@ -253,7 +253,11 @@ public class BossHud : MonoBehaviour
 
     void WriteCard()
     {
-        if (boss.Thing != null)
+        if (boss.Page != null)
+        {
+            Card("", "", "Put the page away");
+        }
+        else if (boss.Thing != null)
         {
             var use = boss.Thing.Prompt(boss);
             Card(boss.Thing.Title, boss.Thing.Detail, use);

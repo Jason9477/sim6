@@ -52,7 +52,7 @@ public static class Life
 
         var seats = Seats(office);
         var ignore = new List<Transform>();
-        foreach (var chair in office.GetComponentsInChildren<Transform>().Where(t => t.name == "OfficeChair" || t.name == "BossChair" || t.name == "Head Chair"))
+        foreach (var chair in office.GetComponentsInChildren<Transform>().Where(t => t.name == "OfficeChair" || t.name == "Reception Chair" || t.name == "BossChair" || t.name == "Head Chair"))
         {
             var shape = chair.gameObject.AddComponent<CapsuleCollider>();
             shape.center = new Vector3(0, 0.5f, 0);
@@ -77,7 +77,7 @@ public static class Life
         secretary.transform.SetPositionAndRotation(post.position, post.rotation);
         var floor = Wire.Set(systems.gameObject.AddComponent<OfficeFloor>(), ("feed", feed), ("server", server), ("elevator", elevator), ("seats", seats),
             ("spots", Spots(office)), ("women", Staff.Load(true)), ("men", Staff.Load(false)),
-            ("secretary", secretary.GetComponent<Worker>()), ("secretaryPost", post),
+            ("secretary", secretary.GetComponent<Worker>()), ("secretaryPost", post), ("receptionSeat", ReceptionSeat(office, systems)),
             ("waitingSeats", Useful.Waiting(office)), ("frontSeat", Useful.Front(office)), ("cafeSeats", Useful.Cafe(office)), ("guestSpot", Point(systems, "Guest Spot", new Vector3(31.1f, 0, 16.5f), 45f)),
             ("coffeeMachine", Useful.Coffee(office)), ("bossCup", cups[0]), ("meetingTable", Find(office, "MeetingTable")), ("meetingScreen", Find(office, "Meeting Wall Screen")), ("hostSpot", HostSpot(office, systems)));
         var air = systems.gameObject.AddComponent<AudioSource>();
@@ -105,6 +105,7 @@ public static class Life
         FruitBuilder.Install(office);
         var eyes = boss.GetComponentInChildren<Camera>().transform;
         Useful.Print(office);
+        Wire.Set(floor, ("printer", Find(office, "Printer").GetComponent<Printer>()));
         Useful.Paper(boss, server, eyes, peopleMask, wallMask);
         var weapons = WeaponBuilder.Build(eyes, boss, floor, peopleMask, wallMask);
         var touch = Wire.Set(boss.gameObject.AddComponent<BossTouch>(), ("boss", boss), ("server", server), ("floor", floor), ("view", eyes),
@@ -118,6 +119,13 @@ public static class Life
     }
 
     // Beside the wall screen, facing the table.
+    static Seat ReceptionSeat(Transform office, Transform systems)
+    {
+        var place = Point(systems, "Reception Seat", new Vector3(30.07f, 0, 3.55f), 90f);
+        return Wire.Set(place.gameObject.AddComponent<Seat>(), ("label", "Reception"), ("chair", Find(office, "Reception Chair")), ("keyboard", Find(office, "Reception Keyboard")),
+            ("mouse", Find(office, "Reception Mouse")), ("gaze", Find(office, "Reception Monitor").Find("ScreenCard")));
+    }
+
     static Transform HostSpot(Transform office, Transform systems)
     {
         var screen = Find(office, "Meeting Wall Screen").position;
