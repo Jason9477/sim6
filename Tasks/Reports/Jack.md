@@ -1,20 +1,8 @@
-# Jack: city check (not done)
+# Jack: street props
 
-## What I checked
-- Merge conflict in Assets/Scripts/City/Cityscape.cs (Vehicle function): kept the runtime version, VehicleMeshes.Make(name). The Resources load from main is gone from this branch.
-- Read the code only. I could not open Unity, so nothing here was compiled or tested in Unity.
-
-## Meshes without the build menu step
-- Cityscape asks VehicleMeshes.Make for all 12 names (hatchback, saloon, suv, van, taxi, bus, each _0 and _1). The names match the Models table in VehicleMeshes.cs.
-- No code loads City/Vehicles from Resources any more. The editor tool VehicleBuilder.cs still exists but the game does not need it.
-- Unverified: that the meshes show in Unity.
-
-## Cars turning at corners: NOT implemented
-- Traffic.cs drives each car along a straight lane from From to To. Lanes come from CityMap.Lanes, which are straight lines across the whole grid. Nothing turns a car.
-- A car at the end of a lane wraps back to the start of the same lane (At -= Length). It does not go round a corner.
-- The rounded Loop() in Cityscape.cs is used only for the helicopter route, not for cars.
-- To fix: build lanes that turn at each crossing, or hand cars from one lane to the next at the corners.
-
-## Unsure
-- Whether the wrap jump is hidden: lane ends are about 4 blocks out, beyond the 300 m sight distance, so it should not show.
-- Whether the merge conflict fix matches what the others expect.
+- `StreetProps.cs` puts litter bins, a post box, bicycle stands with three bicycles each, and a news stand on the pavement of the four streets round our block.
+- Everything stands 9 to 11.5 m from the middle of a street, and 12.7 m or more from a crossing (bins and posts at along 23 to 47 m, the kiosk at 14.5 m).
+- One mesh per kind, drawn each frame with `Graphics.RenderMeshInstanced`, with `OfficeMaterials.Lit()` and instancing on. Nothing is allocated per frame.
+- Connect it with one line in `Cityscape.Motion`, after the traffic lights: `moving.AddComponent<StreetProps>();`
+- Not compiled and not tested in Unity: I cannot run Unity here, so please test it before merging.
+- Not sure: the props only avoid the trees and lamps by spacing, not by a check; the bicycle wheels are solid boxes, not rings; and the bikes overlap the stand rail a little.
