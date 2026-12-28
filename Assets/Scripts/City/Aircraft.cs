@@ -1,0 +1,88 @@
+using System.Collections;
+using UnityEngine;
+
+// Flies past now and then: the airliner high up, the helicopter between the towers.
+public class Aircraft : MonoBehaviour
+{
+    const float Gravity = 9.8f;
+
+    [SerializeField] GameObject model;
+    [SerializeField] Transform mainRotor;       // none on the airliner
+    [SerializeField] Transform tailRotor;
+    [SerializeField] AudioSource engine;
+    [SerializeField] Vector3[] routes;          // four points each: from, two that bend the way, to
+    [SerializeField] float speed = 32f;
+    [SerializeField] float noseUp = -4f;
+    [SerializeField] float loudness = 0.3f;
+    [SerializeField] float firstPause = 40f;
+    [SerializeField] float shortPause = 120f;
+    [SerializeField] float longPause = 300f;
+
+    int route;
+    bool back;
+
+    IEnumerator Start()
+    {
+        model.SetActive(false);
+        yield return new WaitForSeconds(firstPause);
+        while (true)
+        {
+            route = Random.Range(0, routes.Length / 4);
+            back = Random.value < 0.5f;
+            yield return Fly();
+            yield return new WaitForSeconds(Random.Range(shortPause, longPause));
+        }
+    }
+
+    IEnumerator Fly()
+    {
+        var t = 0f;
+        Place(t);
+        model.SetActive(true);
+        if (engine != null)
+        {
+            engine.Play();
+        }
+        while (t < 1f)
+        {
+            var length = Place(t);
+            if (mainRotor != null)
+            {
+                mainRotor.Rotate(0f, 900f * Time.deltaTime, 0f);
+                tailRotor.Rotate(1500f * Time.deltaTime, 0f, 0f);
+            }
+            yield return null;
+            t += speed * Time.deltaTime / length;
+        }
+        model.SetActive(false);
+        if (engine != null)
+        {
+            engine.Stop();
+        }
+    }
+
+    Vector3 Point(int i) => routes[route * 4 + (back ? 3 - i : i)];
+
+    // Puts it at t on the curve, leaning into the bend. Returns how many metres a whole t is here.
+    float Place(float t)
+    {
+        Vector3 a = Point(0), b = Point(1), c = Point(2), d = Point(3);
+        var s = 1f - t;
+        var way = 3f * (s * s * (b - a) + 2f * s * t * (c - b) + t * t * (d - c));
+        var bend = 6f * (s * (a - 2f * b + c) + t * (b - 2f * c + d));
+        var flat = new Vector2(way.x, way.z).magnitude;
+        var turn = (bend.x * way.z - way.x * bend.z) / (flat * flat * flat);
+        var lean = -Mathf.Atan(speed * speed * turn / Gravity) * Mathf.Rad2Deg;
+        transform.SetPositionAndRotation(s * s * s * a + 3f * s * s * t * b + 3f * s * t * t * c + t * t * t * d,
+            Quaternion.LookRotation(way) * Quaternion.Euler(-noseUp, 0f, lean));
+
+        // It comes out of the haze and goes back into it.
+        var shown = Mathf.SmoothStep(0f, 1f, Mathf.Min(t, s) * 12f);
+        transform.localScale = Vector3.one * shown;
+        if (engine != null)
+        {
+            engine.volume = loudness * shown;
+        }
+        return way.magnitude;
+    }
+}
