@@ -1,38 +1,20 @@
-# Jack: life in the city
+# Jack: city check (not done)
 
-Branch: jack/work. Not compiled and not run in Unity: I have no way to do that here.
+## What I checked
+- Merge conflict in Assets/Scripts/City/Cityscape.cs (Vehicle function): kept the runtime version, VehicleMeshes.Make(name). The Resources load from main is gone from this branch.
+- Read the code only. I could not open Unity, so nothing here was compiled or tested in Unity.
 
-## What it does
+## Meshes without the build menu step
+- Cityscape asks VehicleMeshes.Make for all 12 names (hatchback, saloon, suv, van, taxi, bus, each _0 and _1). The names match the Models table in VehicleMeshes.cs.
+- No code loads City/Vehicles from Resources any more. The editor tool VehicleBuilder.cs still exists but the game does not need it.
+- Unverified: that the meshes show in Unity.
 
-- Cars: VehicleBuilder (Assets/Editor/City) builds hatchback, saloon, SUV, van, taxi and bus as rounded
-  meshes, two paints each, saved to Assets/Resources/City/Vehicles. Body, glass, wheels and trim are
-  submesh 0 (palette colour); lamps are submesh 1.
-- Traffic: each car is drawn with the body and the lamp submesh. `Night` (0 to 1) makes the lamps glow.
-  Only cars in view get a matrix; all cars keep moving so none of them jumps.
-- People: four figures instead of six. Every second person can walk in a pair, side by side, same pace
-  and steps. People out of view keep walking but are not drawn.
-- Aircraft: the helicopter flies a loop of four streets at 16 m with no pause and no fade at the joins.
-  The airliner leaves a faint trail (TrailRenderer, 12 s).
-- Birds: flocks out of view are not drawn. The first flock circles closer to the tower, about 3 m
-  from the glass, so it sometimes passes the windows.
-- CityView: a stateless check (in front of the camera or just beside it, within reach).
-
-## Where things stand
-
-- Cars do not turn at corners yet. They still run along straight lanes and fade in and out at the ends
-  of the lanes, so the turn part of the brief is not done.
-- The vehicle meshes exist only after someone runs Tools/City/Build vehicle meshes once in the Editor.
-  Until then the cars are not drawn (Traffic skips null models).
-- Nothing sets `Traffic.Night` yet; it stays at 0 (day).
-- The airliner trail uses Shader.Find("Sprites/Default"); if that shader is stripped from the build the
-  trail will fail. Needs checking.
+## Cars turning at corners: NOT implemented
+- Traffic.cs drives each car along a straight lane from From to To. Lanes come from CityMap.Lanes, which are straight lines across the whole grid. Nothing turns a car.
+- A car at the end of a lane wraps back to the start of the same lane (At -= Length). It does not go round a corner.
+- The rounded Loop() in Cityscape.cs is used only for the helicopter route, not for cars.
+- To fix: build lanes that turn at each crossing, or hand cars from one lane to the next at the corners.
 
 ## Unsure
-
-- Per-instance cull: I only skip the matrices and the draw, not the car simulation. The 0.6 ms budget
-  is not measured.
-- RenderMeshInstanced with the count argument: I assumed the Unity 6 overload.
-- Emission on the lamp material depends on the OfficeRuntimeLit shader having the emission keyword.
-- Birds: the change to the flock radii is in Cityscape, not in Birds.cs (the commit message for Birds
-  says otherwise).
-- Cityscape.cs was touched in Motion, Person and MakeAircraft; Kai may need to merge around it.
+- Whether the wrap jump is hidden: lane ends are about 4 blocks out, beyond the 300 m sight distance, so it should not show.
+- Whether the merge conflict fix matches what the others expect.
