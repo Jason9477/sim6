@@ -1,89 +1,97 @@
-using System;
+using System.Collections;
+using TMPro;
 using UnityEngine;
 
-// A desk phone that rings now and then. F picks it up: the ringing stops and the handset lifts, then goes back.
+// The phone on the boss's desk. F calls the secretary, wherever she is: it rings twice, she
+// answers, and the normal conversation opens on the loudspeaker.
 public class DeskPhone : Usable
 {
-    [SerializeField] Transform handset;
-    [SerializeField] AudioSource ring;
-    [SerializeField] float minWait = 20f;
-    [SerializeField] float maxWait = 60f;
-    [SerializeField] float ringFor = 15f;
-    [SerializeField] float holdFor = 4f;
-    [SerializeField] float rise = 0.5f;
+    [SerializeField] OfficeFloor floor;
+    [SerializeField] AudioSource ring;      // two rings, as the caller hears them
+    [SerializeField] AudioSource click;     // the line opens or closes
+    [SerializeField] GameObject signal;     // the small green light
+    [SerializeField] TMP_Text display;
+    [SerializeField] float near = 4.5f;     // nobody calls a person this close
+    [SerializeField] float away = 3.5f;     // walking this far off while it rings ends the call
 
-    public event Action Answered;
+    BossController caller;      // from the first ring until they hang up
 
-    Vector3 restAt;
-    float level;
-    float nextRingAt;
-    float ringEndAt;
-    float backAt;
-    bool ringing;
-    bool lifted;
+    bool IsHere => Within(floor.Secretary.transform, near);
 
-    void Start()
+    public override string Detail => caller != null ? "Calling Vicky" : IsHere ? "Vicky is right here" : "";
+
+    void Awake()
     {
-        if (handset != null)
-        {
-            restAt = handset.localPosition;
-        }
-        nextRingAt = Wait();
+        display.font = OfficeFonts.Text;
+        Show("Vicky", false);
     }
 
-    public override string Prompt(BossController boss) => ringing ? "Answer" : "";
+    void OnDisable()
+    {
+        if (caller != null)
+        {
+            caller.ConversationChanged -= OnConversation;
+        }
+        caller = null;
+    }
+
+    public override string Prompt(BossController boss) => caller != null ? "Hang up" : IsHere ? "" : "Call Vicky";
 
     public override void Use(BossController boss)
     {
-        if (!ringing)
+        if (caller != null)
         {
-            return;
+            HangUp();
         }
-        ringing = false;
-        if (ring != null)
+        else if (!IsHere)
         {
-            ring.Stop();
+            caller = boss;
+            StartCoroutine(Call());
         }
-        lifted = true;
-        backAt = Time.time + holdFor;
-        Answered?.Invoke();
     }
 
-    void Update()
+    IEnumerator Call()
     {
-        if (ringing && Time.time >= ringEndAt)
+        Show("Calling Vicky", true);
+        ring.Play();
+        for (var time = 0f; time < ring.clip.length; time += Time.deltaTime)
         {
-            ringing = false;
-            if (ring != null)
+            yield return null;
+            if (caller.Busy || !Within(caller.transform, away))
             {
-                ring.Stop();
-            }
-            nextRingAt = Wait();
-        }
-        else if (!ringing && !lifted && Time.time >= nextRingAt)
-        {
-            ringing = true;
-            ringEndAt = Time.time + ringFor;
-            if (ring != null)
-            {
-                ring.Play();
+                HangUp();
+                yield break;
             }
         }
+        Show("On the line", true);
+        click.Play();
+        caller.ConversationChanged += OnConversation;
+        caller.StartTalking(floor.Secretary, true);
+    }
 
-        if (lifted && Time.time >= backAt)
+    void OnConversation(Worker partner)
+    {
+        if (partner == null)
         {
-            lifted = false;
-            nextRingAt = Wait();
-        }
-
-        float before = level;
-        level = Mathf.MoveTowards(level, lifted ? 1f : 0f, Time.deltaTime / rise);
-        if (handset != null && level != before)
-        {
-            float e = level * level * (3f - 2f * level);
-            handset.localPosition = restAt + Vector3.up * (0.12f * e);
+            HangUp();
         }
     }
 
-    float Wait() => Time.time + UnityEngine.Random.Range(minWait, maxWait);
+    void HangUp()
+    {
+        StopAllCoroutines();
+        caller.ConversationChanged -= OnConversation;
+        caller = null;
+        ring.Stop();
+        click.Play();
+        Show("Vicky", false);
+    }
+
+    void Show(string words, bool open)
+    {
+        display.text = words;
+        signal.SetActive(open);
+    }
+
+    bool Within(Transform person, float distance) => (person.position - transform.position).sqrMagnitude < distance * distance;
 }

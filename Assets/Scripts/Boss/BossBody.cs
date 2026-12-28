@@ -18,7 +18,7 @@ public class BossBody : MonoBehaviour
     [Header("Holding the mug, from the eyes")]
     [SerializeField] Vector3 mugAt = new Vector3(0.19f, -0.24f, 0.4f);
     [SerializeField] Vector3 mugAtMouth = new Vector3(0.03f, -0.13f, 0.17f);
-    [SerializeField] Vector3 handleAt = new Vector3(0.058f, 0.045f, 0f);
+    [SerializeField] Vector3 handleAt = new Vector3(0.06f, 0.045f, -0.018f);
     [SerializeField] Vector3 handleTurn = new Vector3(0f, -30f, 0f);
     [SerializeField] float gripCurl = 42f;
 
@@ -115,7 +115,7 @@ public class BossBody : MonoBehaviour
         var held = view.position + frame * Vector3.Lerp(mugAt, mugAtMouth, sip);
         held = Vector3.Lerp(boss.TakenAt, held, Mathf.SmoothStep(0f, 1f, (Time.time - boss.TakenSince) / 0.6f));
         var tilt = facing * Quaternion.Euler(-38f * sip, 0f, 0f);
-        mug.SetPositionAndRotation(held, tilt * Quaternion.Euler(0f, 90f, 0f));
+        mug.SetPositionAndRotation(held, tilt * Quaternion.Euler(0f, 18f, 0f));      // the handle towards the right hand
 
         var weight = Mathf.Max(carry, Mathf.SmoothStep(0f, 1f, reach));
         if (boss.HasMug)

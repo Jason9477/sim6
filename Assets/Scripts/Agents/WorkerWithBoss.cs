@@ -29,6 +29,7 @@ public partial class Worker
 
     public Vector3? Goal { get; private set; }          // where they are walking to
     public bool OnFeet => seated <= 0f && !IsDown && !onFloor;
+    public bool Offering => offering;
     public bool WithBoss => touch != null;
 
     public void Nudge(Vector3 step)
@@ -47,8 +48,8 @@ public partial class Worker
 
     Vector3 BetweenUs()
     {
-        var mine = transform.position + Vector3.up * 1.12f;
-        var theirs = new Vector3(boss.position.x, boss.position.y - 0.46f, boss.position.z);
+        var mine = transform.position + Vector3.up * 1.24f;
+        var theirs = new Vector3(boss.position.x, boss.position.y - 0.3f, boss.position.z);
         return Vector3.Lerp(mine, theirs, 0.5f) + transform.right * 0.06f;
     }
 
@@ -224,6 +225,7 @@ public partial class Worker
             yield return new WaitForSeconds(0.7f);
             printer.TakeSheet();
         }
+        mug.gameObject.SetActive(false);
         page = OfficePage.Create(title, text);
         reachGoal = 0f;
         yield return HandOver(Pick(PageWords), cancel, 40f, at =>
