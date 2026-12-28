@@ -91,6 +91,7 @@ public static class Life
             Board(Find(office, name), floor, width, rows, letters);
         }
         MeetingScreenBuilder.Build(Find(office, "Meeting Wall Screen"), floor);
+        WallClockBuilder.Build(office);
         var computer = Find(office, "Boss Monitor").gameObject;
         var box = computer.AddComponent<BoxCollider>();
         box.center = new Vector3(0, 0.3f, -0.1f);
