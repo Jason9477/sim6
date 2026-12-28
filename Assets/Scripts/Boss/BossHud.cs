@@ -223,7 +223,7 @@ public class BossHud : MonoBehaviour
         everyoneHomeLabel.text = Time.unscaledTime < confirmUntil ? "Press Again to Confirm" : "Send Everyone Home";
 
         Fade(view, inView);
-        Fade(card, inView && (boss.LookingAt != null || boss.Thing != null || boss.Sitting != null || boss.HandsFull));
+        Fade(card, inView && !(boss.LookingAt != null && boss.LookingAt.Offering) && (boss.LookingAt != null || boss.Thing != null || boss.Sitting != null || boss.HandsFull));
         Fade(toast, Time.time < toastUntil && !boss.Paused);
         Fade(hint, inView && Time.time < hintUntil);
         Fade(menu, boss.Paused);

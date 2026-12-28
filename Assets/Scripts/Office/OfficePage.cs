@@ -14,7 +14,9 @@ public static class OfficePage
         if (paper == null)
         {
             paper = OfficeMaterials.Lit();
-            paper.color = new Color(0.96f, 0.96f, 0.95f);
+            paper.color = Color.white;
+            paper.EnableKeyword("_EMISSION");
+            paper.SetColor("_EmissionColor", new Color(0.22f, 0.22f, 0.215f));     // light comes through thin paper
         }
         sheet.GetComponent<Renderer>().sharedMaterial = paper;
         var root = new GameObject("Page").transform;
@@ -28,7 +30,7 @@ public static class OfficePage
         words.color = new Color(0.1f, 0.11f, 0.12f);
         words.enableAutoSizing = true;
         words.fontSizeMin = 0.05f;
-        words.fontSizeMax = 0.11f;
+        words.fontSizeMax = 0.17f;
         words.alignment = TextAlignmentOptions.TopLeft;
         words.text = $"<b><size=130%>{title}</size></b>\n\n{text}";
         return root;

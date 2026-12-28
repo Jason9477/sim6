@@ -144,6 +144,7 @@ public partial class Worker : MonoBehaviour, ISpeaker
         palms = new HandReach(animator);
         tumble = GetComponent<Tumble>();
         walker = GetComponent<NavMeshAgent>();
+        gameObject.AddComponent<ThrowBack>();
         walker.enabled = false;
         walker.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
         walker.avoidancePriority = Random.Range(35, 66);
@@ -1780,7 +1781,7 @@ public partial class Worker : MonoBehaviour, ISpeaker
         {
             var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
             mug.SetPositionAndRotation(Vector3.Lerp(hand.TransformPoint(mugInHand), heldAt, carry),
-                transform.rotation * Quaternion.Euler(seated > 0f ? -35f * SipAmount() : 0f, 0f, 0f) * Quaternion.Euler(0f, 90f, 0f));
+                transform.rotation * Quaternion.Euler(seated > 0f ? -35f * SipAmount() : 0f, 0f, 0f) * Quaternion.Euler(0f, 42f, 0f));
             foreach (var finger in gripFingers)
             {
                 finger.localRotation *= Quaternion.Euler(0f, 0f, -gripCurl * carry);
