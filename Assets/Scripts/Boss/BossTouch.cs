@@ -94,13 +94,19 @@ public class BossTouch : MonoBehaviour
     }
 
     public string Label(int index, Worker who) =>
-        Choices[index].what == "follow" && who.FollowsBoss ? "That's all, thanks" : Choices[index].label;
+        Choices[index].what == "follow" && who.FollowsBoss ? "That's all, thanks" : Gives(index, who) ? "Give them your coffee" : Choices[index].label;
+
+    bool Gives(int index, Worker who) => Choices[index].what == "coffee" && boss.Sips > 0 && who.OnFeet;
 
     public void Do(Worker who, int index)
     {
         Show(false);
         var choice = Choices[index];
-        if (choice.what == "coffee")
+        if (Gives(index, who))
+        {
+            who.TakeCoffee();
+        }
+        else if (choice.what == "coffee")
         {
             _ = server.GoForCoffee(who.Info.id);
         }

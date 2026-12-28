@@ -8,6 +8,7 @@ public class MeetingScreen : Usable
 {
     static readonly string[] Pages = { "Welcome", "Today", "The Team", "Ideas" };
     const int MeetingScene = 4;
+    const int MostLines = 4;        // no more on one page, or it cannot be read from the table
     const float PointGap = 0.8f;    // seconds between points
     const float PointFade = 0.5f;   // seconds one point takes to appear
 
@@ -37,13 +38,15 @@ public class MeetingScreen : Usable
     bool revealing;
     readonly float[] reveal = new float[4];
 
+    bool OnScreen => floor.Meeting || floor.Presenting;
+
     public override string Detail => Pages[page];
 
-    public override string Prompt(BossController boss) => floor.Meeting ? "" : "Next page";
+    public override string Prompt(BossController boss) => OnScreen ? "" : "Next page";
 
     public override void Use(BossController boss)
     {
-        if (!floor.Meeting)
+        if (!OnScreen)
         {
             page = (page + 1) % Pages.Length;
         }
@@ -62,7 +65,7 @@ public class MeetingScreen : Usable
 
     void Update()
     {
-        var want = floor.Meeting ? MeetingScene : page;
+        var want = OnScreen ? MeetingScene : page;
         if (want != shown || clear < 1f)
         {
             Fade(want);
@@ -99,7 +102,7 @@ public class MeetingScreen : Usable
             var row = "";
             for (var i = 0; i < Pages.Length; i++)
             {
-                row += $"<color={(i == shown ? "#F2F7FA" : "#465660")}>\u25CF</color>  ";
+                row += $"<color={(i == shown ? "#17181B" : "#B9BEC6")}>\u25CF</color>  ";
             }
             dots.text = row;
         }
@@ -132,10 +135,10 @@ public class MeetingScreen : Usable
     void WriteMeeting()
     {
         SyncSlide();
-        Set(heading, layout == 2 ? "MEETING  /  UPDATE" : floor.Summary.Length > 0 ? "MEETING  /  SUMMARY" : floor.Brief.Count > 0 ? "MEETING  /  SO FAR" : "MEETING  /  AGENDA");
+        Set(heading, layout == 2 ? floor.Presenting ? "For you" : "Update" : floor.Summary.Length > 0 ? "Summary" : floor.Brief.Count > 0 ? "So far" : "Meeting");
         var total = floor.Turns;
         var done = floor.TurnsDone;
-        Set(dots, total > 0 ? $"{done} of {total} have spoken" : "Nobody has spoken yet");
+        Set(dots, total > 0 ? $"{done} of {total} have spoken" : "");
         var part = total > 0 ? Mathf.Clamp01(done / (float)total) : 0f;
         var length = barLength * part;
         fill.localScale = new Vector3(length, fill.localScale.y, 1f);
@@ -148,6 +151,7 @@ public class MeetingScreen : Usable
         {
             Set(agenda, Agenda());
             Set(steps, Steps());
+            Widen(steps.text.Length == 0);
         }
     }
 
@@ -221,40 +225,69 @@ public class MeetingScreen : Usable
         return who == null ? "" : who.Info.name + "  \u00B7  " + who.Info.role;
     }
 
-    // Who reports, and what each of them had to say. At the end, the meeting in a few points above it.
+    // Only what matters now: who is up first, the last few reports, or at the end the main points.
     string Agenda()
     {
         if (floor.Agenda.Length == 0)
         {
-            return floor.AtTheTable == 0 ? "Everybody is on the way" : $"{floor.AtTheTable} at the table";
+            return floor.AtTheTable == 0 ? "Everybody is\non the way" : $"{floor.AtTheTable} at the table";
         }
         var text = new StringBuilder();
-        foreach (var point in floor.Summary.Split('\n'))
+        if (floor.Summary.Length > 0)
         {
-            if (point.Length > 0)
+            var count = 0;
+            foreach (var point in floor.Summary.Split('\n'))
             {
-                text.Append("\u2022  <b>").Append(point).Append("</b>\n");
+                if (point.Length > 0 && count++ < MostLines)
+                {
+                    text.Append("\u2022 ").Append(point).Append('\n');
+                }
             }
+            return text.ToString().TrimEnd();
         }
-        if (text.Length > 0)
+        if (floor.Brief.Count > 0)
         {
-            text.Append("<size=45%>\n</size>");
+            // The newest reports, in the order they were given.
+            var from = floor.Agenda.Length;
+            for (var left = MostLines; from > 0 && left > 0;)
+            {
+                left -= floor.Brief.ContainsKey(floor.Agenda[--from]) ? 1 : 0;
+            }
+            for (var i = from; i < floor.Agenda.Length; i++)
+            {
+                if (floor.Brief.TryGetValue(floor.Agenda[i], out var line))
+                {
+                    text.Append("<b>").Append(floor.Agenda[i]).Append("</b>  <color=").Append(ScreenLook.SoftHex).Append('>')
+                        .Append(StatusText.Short(line, 64)).Append("</color>\n");
+                }
+            }
+            return text.ToString().TrimEnd();
         }
-        var size = floor.Summary.Length > 0 ? "<size=78%>" : "<size=100%>";
-        for (var i = 0; i < floor.Agenda.Length; i++)
-        {
-            var name = floor.Agenda[i];
-            var said = floor.Brief.TryGetValue(name, out var line);
-            text.Append(size).Append(said ? "<color=#FFFFFF>" : "<color=#8FA0AA>").Append(name).Append("</color>   <color=#B9C6CE>")
-                .Append(said ? line : i == floor.TurnsDone && floor.Speaker != null ? "speaking" : "").Append("</color></size>\n");
-        }
-        return text.ToString().TrimEnd();
+        return "<size=150%><b>" + floor.Agenda[0] + "</b></size>  is up first\n<color=" + ScreenLook.SoftHex + "><size=80%>Then "
+            + string.Join(", ", floor.Agenda, 1, floor.Agenda.Length - 1) + "</size></color>";
     }
 
     string Steps()
     {
         var actions = (floor.Actions ?? "").Trim();
-        return actions.Length == 0 ? "" : "<b>Next steps</b>\n" + actions;
+        if (actions.Length == 0)
+        {
+            return "";
+        }
+        var lines = actions.Split('\n');
+        return "<b>Next steps</b>\n" + string.Join("\n", lines, 0, Mathf.Min(MostLines + 1, lines.Length));
+    }
+
+    // Without next steps beside them, the points get the whole width.
+    void Widen(bool whole)
+    {
+        var area = agenda.rectTransform;
+        var width = whole ? barLength : barLength * 0.5f;
+        if (!Mathf.Approximately(area.sizeDelta.x, width))
+        {
+            area.sizeDelta = new Vector2(width, area.sizeDelta.y);
+            area.localPosition = new Vector3((width - barLength) * 0.5f, area.localPosition.y, area.localPosition.z);
+        }
     }
 
     // Counted like the status in the boss's view: whoever is not idle is working.

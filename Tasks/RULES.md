@@ -2,13 +2,17 @@
 
 This is our office game (Unity 6, URP, C#). The boss walks around in first person and uses things by looking at them from close by and pressing F. You have your own copy of the code, on your own Git branch.
 
+## Where to look
+
+Everything you need to know is here on GitHub. `Tasks/<your name>.md` has the review of your last job and your next job. `TODO.md` shows where the whole game stands. Run `update` first, because these files change.
+
 ## Git
 
 - `Assets/Scripts` is game code, `Assets/Editor/OfficeBuilder` builds the rooms and models. Models, textures and scenes are not in your copy.
 - Work in small steps. After each finished step: `commit` with a message that says what and why, then `push`. Push at least once an hour of work, and always when you stop.
 - Run `update` before you start something new, so that you have what the others finished.
 - Prefer new files. Change an existing file only where you must, with as few lines as possible: other people work in it as well.
-- When the job is done: write `Tasks/Reports/<your name>.md` (what it does, where things stand, what you are unsure about, under 40 lines), commit, push, and open a pull request. If that is not possible yet, say that your branch is ready.
+- When the job is done: write `Tasks/Reports/<your name>.md` (what it does, how it is connected, what you are unsure about, at most ten lines), commit and push.
 - You never touch `main`. Your branch is reviewed, tested in Unity and merged for you.
 
 ## Code

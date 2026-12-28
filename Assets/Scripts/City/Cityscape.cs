@@ -452,9 +452,28 @@ public static class Cityscape
             b.Box(7, V(0,-.82f,.04f), V(.14f,.08f,.27f));
         }) };
         walkers.sidewalks = Ends(CityMap.Sidewalks(CityMap.Reach));
+        var poles = moving.AddComponent<TrafficLights>();
+        poles.crossings = signals;
+        poles.body = Signal(new Color(.09f, .1f, .11f), 0f);
+        poles.red = Signal(new Color(1f, .08f, .05f), 5f);
+        poles.amber = Signal(new Color(1f, .55f, .05f), 5f);
+        poles.green = Signal(new Color(.05f, .9f, .35f), 5f);
         MakeAircraft(moving.transform, false);
         MakeAircraft(moving.transform, true);
         moving.SetActive(true);
+    }
+
+    static Material Signal(Color color, float glow)
+    {
+        var material = OfficeMaterials.Lit();
+        material.SetColor("_BaseColor", color);
+        material.enableInstancing = true;
+        if (glow > 0f)
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", color * glow);
+        }
+        return material;
     }
 
     static void MakeAircraft(Transform parent, bool helicopter)

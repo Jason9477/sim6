@@ -18,6 +18,8 @@ public class OfficeFloor : MonoBehaviour
     [Header("The secretary, who is always here")]
     [SerializeField] Worker secretary;
     [SerializeField] Transform secretaryPost;
+    [SerializeField] Seat receptionSeat;
+    [SerializeField] Printer printer;
 
     [Header("The boss's office")]
     [SerializeField] Seat[] waitingSeats;
@@ -62,6 +64,26 @@ public class OfficeFloor : MonoBehaviour
     public int Turns => Agenda.Length;
     public int TurnsDone { get; private set; }
     public Transform HostSpot => hostSpot;
+    public Seat ReceptionSeat => receptionSeat;
+    public Printer Printer => printer;
+    public bool Presenting { get; private set; }            // somebody shows the boss something on the big screen
+
+    // lines: a title, then what they say about it. Nobody: they are done.
+    public void Present(Worker who, string[] lines)
+    {
+        if (!Meeting)
+        {
+            Presenting = who != null;
+            Speaker = who;
+            Slide = who != null ? string.Join("\n", lines.Take(5).Select((line, i) => StatusText.Short(line.Trim(), i == 0 ? 40 : 58))) : "";
+        }
+    }
+
+    // True when nobody else stands there or is about to.
+    public bool IsFree(Vector3 place, Worker me) =>
+        Everyone.All(w => w == me || Flat(w.transform.position - place) > 0.6f && (w.Goal == null || Flat(w.Goal.Value - place) > 0.6f));
+
+    static float Flat(Vector3 way) => new Vector2(way.x, way.z).magnitude;
     public Vector3 ScreenPoint => meetingScreen.position;
     public event Action<string, string> MeetingHeard;       // name, words
 
@@ -83,6 +105,7 @@ public class OfficeFloor : MonoBehaviour
     void Start()
     {
         gameObject.AddComponent<OfficeSocial>().Initialize(this);
+        gameObject.AddComponent<PersonalSpace>().Initialize(this);
         foreach (var item in transform.root.GetComponentsInChildren<Transform>(true))
         {
             if (item.name != "Whiteboard") continue;
@@ -404,6 +427,7 @@ public class OfficeFloor : MonoBehaviour
         }
         if (called > 0)
         {
+            Presenting = false;
             Speaker = null;
             Slide = Actions = Summary = "";
             brief.Clear();

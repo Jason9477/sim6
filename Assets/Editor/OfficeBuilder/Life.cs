@@ -52,7 +52,7 @@ public static class Life
 
         var seats = Seats(office);
         var ignore = new List<Transform>();
-        foreach (var chair in office.GetComponentsInChildren<Transform>().Where(t => t.name == "OfficeChair" || t.name == "BossChair" || t.name == "Head Chair"))
+        foreach (var chair in office.GetComponentsInChildren<Transform>().Where(t => t.name == "OfficeChair" || t.name == "Reception Chair" || t.name == "BossChair" || t.name == "Head Chair"))
         {
             var shape = chair.gameObject.AddComponent<CapsuleCollider>();
             shape.center = new Vector3(0, 0.5f, 0);
@@ -77,7 +77,7 @@ public static class Life
         secretary.transform.SetPositionAndRotation(post.position, post.rotation);
         var floor = Wire.Set(systems.gameObject.AddComponent<OfficeFloor>(), ("feed", feed), ("server", server), ("elevator", elevator), ("seats", seats),
             ("spots", Spots(office)), ("women", Staff.Load(true)), ("men", Staff.Load(false)),
-            ("secretary", secretary.GetComponent<Worker>()), ("secretaryPost", post),
+            ("secretary", secretary.GetComponent<Worker>()), ("secretaryPost", post), ("receptionSeat", ReceptionSeat(office, systems)),
             ("waitingSeats", Useful.Waiting(office)), ("frontSeat", Useful.Front(office)), ("cafeSeats", Useful.Cafe(office)), ("guestSpot", Point(systems, "Guest Spot", new Vector3(31.1f, 0, 16.5f), 45f)),
             ("coffeeMachine", Useful.Coffee(office)), ("bossCup", cups[0]), ("meetingTable", Find(office, "MeetingTable")), ("meetingScreen", Find(office, "Meeting Wall Screen")), ("hostSpot", HostSpot(office, systems)));
         var air = systems.gameObject.AddComponent<AudioSource>();
@@ -85,9 +85,9 @@ public static class Life
         air.loop = true;
         air.volume = 0.16f;
 
-        foreach (var (name, width, rows, letters) in new[] { ("Boss Wall Screen", 1.905f, 9, 26), ("Boss Monitor", 0.606f, 9, 26), ("Reception Monitor", 0.606f, 9, 26) })
+        foreach (var (name, width) in new[] { ("Boss Wall Screen", 1.905f), ("Boss Monitor", 0.606f), ("Reception Monitor", 0.606f) })
         {
-            Board(Find(office, name), floor, width, rows, letters);
+            Board(Find(office, name), floor, width);
         }
         MeetingScreenBuilder.Build(Find(office, "Meeting Wall Screen"), floor);
         WallClockBuilder.Build(office);
@@ -105,6 +105,7 @@ public static class Life
         FruitBuilder.Install(office);
         var eyes = boss.GetComponentInChildren<Camera>().transform;
         Useful.Print(office);
+        Wire.Set(floor, ("printer", Find(office, "Printer").GetComponent<Printer>()));
         Useful.Paper(boss, server, eyes, peopleMask, wallMask);
         var weapons = WeaponBuilder.Build(eyes, boss, floor, peopleMask, wallMask);
         var touch = Wire.Set(boss.gameObject.AddComponent<BossTouch>(), ("boss", boss), ("server", server), ("floor", floor), ("view", eyes),
@@ -118,6 +119,13 @@ public static class Life
     }
 
     // Beside the wall screen, facing the table.
+    static Seat ReceptionSeat(Transform office, Transform systems)
+    {
+        var place = Point(systems, "Reception Seat", new Vector3(30.07f, 0, 3.55f), 90f);
+        return Wire.Set(place.gameObject.AddComponent<Seat>(), ("label", "Reception"), ("chair", Find(office, "Reception Chair")), ("keyboard", Find(office, "Reception Keyboard")),
+            ("mouse", Find(office, "Reception Mouse")), ("gaze", Find(office, "Reception Monitor").Find("ScreenCard")));
+    }
+
     static Transform HostSpot(Transform office, Transform systems)
     {
         var screen = Find(office, "Meeting Wall Screen").position;
@@ -193,18 +201,18 @@ public static class Life
             ("title", title), ("body", body), ("footer", footer), ("off", Mats.ScreenOff), ("on", on), ("sideArt", side != null ? sideArt : new Material[0]));
     }
 
-    static void Board(Transform screen, OfficeFloor floor, float width, int rows, int letters)
+    static void Board(Transform screen, OfficeFloor floor, float width)
     {
         var card = screen.GetComponentsInChildren<MeshRenderer>().First(r => r.name.EndsWith("Card"));
         GameObjectUtility.SetStaticEditorFlags(card.gameObject, 0);
-        card.sharedMaterial = Mats.Glow("DashboardBack", new Color(0.018f, 0.032f, 0.042f), 1f);
+        card.sharedMaterial = Mats.Glow("ScreenPage", ScreenLook.Page, 1f);
         var k = width / 1.905f;
-        var title = Words(card.transform, "Title", new Vector3(0, 0.44f * k, -0.002f), new Vector2(1.78f * k, 0.13f * k), 0.78f * k, new Color(0.95f, 0.97f, 0.98f), TextAlignmentOptions.MidlineLeft);
-        var list = Words(card.transform, "List", new Vector3(0, -0.07f * k, -0.002f), new Vector2(1.78f * k, 0.84f * k), 0.56f * k, new Color(0.93f, 0.95f, 0.96f), TextAlignmentOptions.TopLeft);
-        var times = Words(card.transform, "States", new Vector3(0, -0.07f * k, -0.002f), new Vector2(1.78f * k, 0.84f * k), 0.56f * k, new Color(0.72f, 0.8f, 0.84f), TextAlignmentOptions.TopRight);
-        list.lineSpacing = 12f;
-        times.lineSpacing = 12f;
-        Wire.Set(card.gameObject.AddComponent<Dashboard>(), ("floor", floor), ("title", title), ("list", list), ("times", times), ("rows", rows), ("taskLetters", letters));
+        var title = Words(card.transform, "Title", new Vector3(0, 0.44f * k, -0.002f), new Vector2(1.78f * k, 0.13f * k), 1f * k, ScreenLook.Ink, TextAlignmentOptions.MidlineLeft);
+        var list = Words(card.transform, "List", new Vector3(0, -0.07f * k, -0.002f), new Vector2(1.78f * k, 0.84f * k), 0.9f * k, ScreenLook.Ink, TextAlignmentOptions.TopLeft);
+        var times = Words(card.transform, "States", new Vector3(0, -0.07f * k, -0.002f), new Vector2(1.78f * k, 0.84f * k), 0.9f * k, ScreenLook.Soft, TextAlignmentOptions.TopRight);
+        list.lineSpacing = 22f;
+        times.lineSpacing = 22f;
+        Wire.Set(card.gameObject.AddComponent<Dashboard>(), ("floor", floor), ("title", title), ("list", list), ("times", times));
     }
 
     // World-space lettering: size is in tenths of a metre.

@@ -163,7 +163,7 @@ public class TrafficLights : MonoBehaviour
                 normals.Add(normal);
             }
             // Unity draws clockwise triangles as front faces, so flip a quad that faces the wrong way.
-            var turned = Vector3.Dot(Vector3.Cross(vertices[start + 1] - vertices[start], vertices[start + 2] - vertices[start]), normal) < 0f;
+            var turned = Vector3.Dot(Vector3.Cross(vertices[start + 1] - vertices[start], vertices[start + 2] - vertices[start]), normal) > 0f;
             if (turned)
             {
                 triangles.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });

@@ -1,11 +1,11 @@
-# Tina: how the office sounds
+# Tina
 
-Our sounds are made in code, see `Assets/Editor/OfficeBuilder/Sounds.cs` (`Save`, `Bell`, `Step`, `Air`). Write `Assets/Editor/OfficeBuilder/MoreSounds.cs` with `public static void Build()` that saves these as short, natural sounds at the same volume level as the others:
+## Review of your last job
 
-- `BatSwing` (a soft whoosh, 0.35 s), `BatThump` (a dull thud with a wooden knock), `GunShot` (a sharp crack, a low thump and a short room echo, 0.9 s), `GunClick`, `BodyFall` (a soft thud with cloth), `Jump`, `Land`.
-- `City` (a 12 s seamless loop heard through closed windows: low traffic, now and then a faraway horn), `Birdsong` (10 s loop, sparse), `Night` (12 s loop: very quiet hum and faint crickets).
-- `Murmur1` to `Murmur3`: 6 s loops of soft, unintelligible talking from another room, made from filtered pulses with a speech rhythm, with no words. `Clap`.
-- `Assets/Scripts/Office/Ambience.cs`: a MonoBehaviour with `AudioSource city, birds, night`, `float window` (how close the boss is to the outer glass, computed from the camera position with the floor plan in RULES.md) and `public float Daylight { get; set; }` (0 at night, 1 in the day). It fades the three smoothly: city louder near the glass, birds only by day, night only when dark.
-- `Assets/Editor/OfficeBuilder/AmbienceBuilder.cs`: `public static Ambience Build(Transform root)`.
+The three desk sounds are in the game. I added two more in your file in the same way: crumpling paper and the printer.
 
-Every sound must be free of clicks: start and end at zero, and loops must join seamlessly.
+## Your next job
+
+Write `Assets/Editor/OfficeBuilder/SocialSounds.cs`: four short sounds made in code: a desk phone ringing twice, a few people clapping after a meeting, a paper ball dropping into a metal bin, and soft rain on glass that loops without a seam. Read `DeskSounds.cs` and do it the same way.
+
+One new file, committed and pushed to your branch. Your report goes into `Tasks/Reports/Tina.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
