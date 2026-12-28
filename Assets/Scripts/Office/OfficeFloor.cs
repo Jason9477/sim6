@@ -54,6 +54,9 @@ public class OfficeFloor : MonoBehaviour
     public bool Meeting { get; private set; }
     public Worker Speaker { get; private set; }
     public string Slide { get; private set; } = "";         // lines: a title, then the points
+    public string Summary { get; private set; } = "";       // lines: the whole meeting in a few points
+    public IReadOnlyDictionary<string, string> Brief => brief;  // by name: what each of them had to say, in one line
+    readonly Dictionary<string, string> brief = new Dictionary<string, string>();
     public string Actions { get; private set; } = "";       // lines: who does what next
     public string[] Agenda { get; private set; } = Array.Empty<string>();   // names, in order
     public int Turns => Agenda.Length;
@@ -340,7 +343,8 @@ public class OfficeFloor : MonoBehaviour
             case "meeting":
                 switch (message.@event)
                 {
-                    case "call": CallMeeting(); break;
+                    case "call": CallMeeting(string.IsNullOrEmpty(message.say) ? null : message.say.Split('\n')); break;
+                    case "leave" when message.agents.Length > 0: Find(message.agents[0].id)?.EndMeeting(); break;
                     case "end": EndMeeting(); break;
                     case "agenda": Agenda = message.say.Split('\n'); break;
                     case "turn":
@@ -349,6 +353,8 @@ public class OfficeFloor : MonoBehaviour
                         Slide = "";
                         break;
                     case "slide": Slide = message.say; break;
+                    case "brief" when message.agents.Length > 0: brief[message.agents[0].name] = message.say; break;
+                    case "summary": Summary = message.say; break;
                     case "minutes":
                         Slide = "";
                         TurnsDone = Turns;
@@ -383,13 +389,14 @@ public class OfficeFloor : MonoBehaviour
     }
 
     // Everyone in the office comes to the meeting table, and work waits. Returns how many.
-    public int CallMeeting()
+    // Everybody, or only these people.
+    public int CallMeeting(string[] only = null)
     {
         var called = 0;
         foreach (var worker in workers)
         {
             var chair = seats.FirstOrDefault(s => !s.IsDesk && s.Occupant == null);
-            if (chair != null && worker.CanMeet)
+            if (chair != null && worker.CanMeet && (only == null || only.Contains(worker.Info.id)))
             {
                 worker.Meet(chair);
                 called++;
@@ -398,7 +405,8 @@ public class OfficeFloor : MonoBehaviour
         if (called > 0)
         {
             Speaker = null;
-            Slide = Actions = "";
+            Slide = Actions = Summary = "";
+            brief.Clear();
             Agenda = Array.Empty<string>();
             TurnsDone = 0;
             Meeting = true;

@@ -278,11 +278,11 @@ public static class Hud
         var personState = Text(side, "State", 24, Ink);
         var personMind = Text(side, "Mind", 21, Muted);
         personMind.textWrappingMode = TextWrappingModes.Normal;
-        Height(personMind, 56);
+        Height(personMind, 84);
         var frame = new GameObject("Screen", typeof(RectTransform), typeof(Image));
         frame.transform.SetParent(side, false);
         frame.GetComponent<Image>().color = new Color(0.02f, 0.025f, 0.03f);
-        Height(frame.transform, 485);
+        Height(frame.transform, 457);
         var picture = new GameObject("Picture", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
         picture.transform.SetParent(frame.transform, false);
         var fit = picture.GetComponent<AspectRatioFitter>();

@@ -98,6 +98,7 @@ public class Worker : MonoBehaviour, ISpeaker
     string gesture = "";
     float gestureUntil;
     BodyLanguage body;
+    HandReach palms;
     Tumble tumble;
     float struckUntil = float.NegativeInfinity;
     float duckSince = float.NegativeInfinity;
@@ -137,6 +138,7 @@ public class Worker : MonoBehaviour, ISpeaker
         animator = GetComponent<Animator>();
         skull = animator.GetBoneTransform(HumanBodyBones.Head);
         body = GetComponent<BodyLanguage>();
+        palms = new HandReach(animator);
         tumble = GetComponent<Tumble>();
         walker = GetComponent<NavMeshAgent>();
         walker.enabled = false;
@@ -392,6 +394,11 @@ public class Worker : MonoBehaviour, ISpeaker
         var place = NavMesh.SamplePosition(new Vector3(lies.x, 0f, lies.z), out var spot, 1.6f, NavMesh.AllAreas) ? spot.position : new Vector3(lies.x, 0f, lies.z);
         var to = boss.position - place;
         to.y = 0f;
+        // Not right under the boss's nose.
+        if (to.magnitude < 1.3f && NavMesh.SamplePosition(place - to.normalized * (1.35f - to.magnitude), out spot, 0.4f, NavMesh.AllAreas))
+        {
+            place = spot.position;
+        }
         tumble.End();
         onFloor = true;
         seated = 1f;
@@ -1642,7 +1649,7 @@ public class Worker : MonoBehaviour, ISpeaker
         body.Hands(animator);
         if (touch != null)
         {
-            touch.PoseOther(animator, this);
+            touch.PoseOther(palms, this);
         }
     }
 
@@ -1770,6 +1777,7 @@ public class Worker : MonoBehaviour, ISpeaker
             return;
         }
         body.Bones();
+        palms.Finish();
         PlaceCarriedLaptop();
         if (mug.gameObject.activeSelf)
         {

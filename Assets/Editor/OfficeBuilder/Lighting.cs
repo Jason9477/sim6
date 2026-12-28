@@ -102,7 +102,7 @@ public static class Lighting
 
         Probes(root);
         Look(root);
-        Wire.Set(root.gameObject.AddComponent<DayNight>(), ("sun", sun), ("reflections", root.GetComponentsInChildren<ReflectionProbe>()));
+        Wire.Set(root.gameObject.AddComponent<DayNight>(), ("sun", sun), ("reflections", root.GetComponentsInChildren<ReflectionProbe>()), ("view", SkyView()));
         Bake();
     }
 
@@ -233,5 +233,18 @@ public static class Lighting
         };
         AssetDatabase.CreateAsset(settings, path);
         UnityEditor.Lightmapping.lightingSettings = settings;
+    }
+
+    // The sky people see while playing.
+    static Material SkyView()
+    {
+        const string path = "Assets/Office/Materials/CitySky.mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Office/City Sky"));
+            AssetDatabase.CreateAsset(material, path);
+        }
+        return material;
     }
 }

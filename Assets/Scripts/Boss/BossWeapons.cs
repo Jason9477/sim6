@@ -69,6 +69,19 @@ public class BossWeapons : MonoBehaviour
     public Transform Grip => Held == Kind.Bat ? bat : Held == Kind.Gun ? gun : null;
     public event Action Changed;
 
+    // The middle of the handle, seen from the bat or the gun.
+    Vector3 Handle => Held == Kind.Bat ? new Vector3(0f, 0.12f, 0f) : new Vector3(0f, -0.045f, -0.027f);
+    public Vector3 HandlePoint => Grip.TransformPoint(Handle);
+
+    // It lies in the palm, wherever the arm really got to.
+    public void LieIn(Vector3 palm, Quaternion turn)
+    {
+        if (Grip != null)
+        {
+            Grip.SetPositionAndRotation(palm - turn * Handle, turn);
+        }
+    }
+
     void Awake()
     {
         keys = new InputActionMap("Weapons");
@@ -346,6 +359,8 @@ public class BossWeapons : MonoBehaviour
 
         bat.localPosition = batRest + sway + Vector3.down * (1f - Mathf.SmoothStep(0f, 1f, batUp)) * 0.4f + move;
         bat.localRotation = batTurn * Quaternion.Euler(turn);
+        bat.gameObject.SetActive(Held == Kind.Bat);
+        gun.gameObject.SetActive(Held == Kind.Gun);
         gun.localPosition = gunRest + sway + Vector3.down * (1f - Mathf.SmoothStep(0f, 1f, gunUp)) * 0.4f + Vector3.back * (0.02f * kick);
         gun.localRotation = gunTurn * Quaternion.Euler(-8f * kick, 0f, 0f);
     }

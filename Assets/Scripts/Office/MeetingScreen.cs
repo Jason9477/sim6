@@ -8,7 +8,6 @@ public class MeetingScreen : Usable
 {
     static readonly string[] Pages = { "Welcome", "Today", "The Team", "Ideas" };
     const int MeetingScene = 4;
-    const int MaxAgenda = 10;
     const float PointGap = 0.8f;    // seconds between points
     const float PointFade = 0.5f;   // seconds one point takes to appear
 
@@ -133,7 +132,7 @@ public class MeetingScreen : Usable
     void WriteMeeting()
     {
         SyncSlide();
-        Set(heading, layout == 2 ? "MEETING  /  SLIDE" : "MEETING  /  AGENDA");
+        Set(heading, layout == 2 ? "MEETING  /  UPDATE" : floor.Summary.Length > 0 ? "MEETING  /  SUMMARY" : floor.Brief.Count > 0 ? "MEETING  /  SO FAR" : "MEETING  /  AGENDA");
         var total = floor.Turns;
         var done = floor.TurnsDone;
         Set(dots, total > 0 ? $"{done} of {total} have spoken" : "Nobody has spoken yet");
@@ -222,32 +221,32 @@ public class MeetingScreen : Usable
         return who == null ? "" : who.Info.name + "  \u00B7  " + who.Info.role;
     }
 
-    // Everybody in the meeting, the one speaking first.
+    // Who reports, and what each of them had to say. At the end, the meeting in a few points above it.
     string Agenda()
     {
+        if (floor.Agenda.Length == 0)
+        {
+            return floor.AtTheTable == 0 ? "Everybody is on the way" : $"{floor.AtTheTable} at the table";
+        }
         var text = new StringBuilder();
-        var total = 0;
-        foreach (var person in floor.Everyone)
+        foreach (var point in floor.Summary.Split('\n'))
         {
-            if (person == null || person.Info == null || !person.InMeeting)
+            if (point.Length > 0)
             {
-                continue;
+                text.Append("\u2022  <b>").Append(point).Append("</b>\n");
             }
-            if (total < MaxAgenda)
-            {
-                text.Append(person == floor.Speaker ? "\u25B6  " : "     ")
-                    .Append(person.Info.name).Append("   <size=75%><color=#8FA0AA>")
-                    .Append(person.Info.role).Append("</color></size>\n");
-            }
-            total++;
         }
-        if (total == 0)
+        if (text.Length > 0)
         {
-            return "Nobody is in the meeting";
+            text.Append("<size=45%>\n</size>");
         }
-        if (total > MaxAgenda)
+        var size = floor.Summary.Length > 0 ? "<size=78%>" : "<size=100%>";
+        for (var i = 0; i < floor.Agenda.Length; i++)
         {
-            text.Append($"and {total - MaxAgenda} more");
+            var name = floor.Agenda[i];
+            var said = floor.Brief.TryGetValue(name, out var line);
+            text.Append(size).Append(said ? "<color=#FFFFFF>" : "<color=#8FA0AA>").Append(name).Append("</color>   <color=#B9C6CE>")
+                .Append(said ? line : i == floor.TurnsDone && floor.Speaker != null ? "speaking" : "").Append("</color></size>\n");
         }
         return text.ToString().TrimEnd();
     }

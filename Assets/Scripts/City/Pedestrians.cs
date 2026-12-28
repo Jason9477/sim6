@@ -33,7 +33,7 @@ public class Pedestrians : MonoBehaviour
     [HideInInspector] public Mesh[] bodies;
     [HideInInspector] public Mesh[] legs;
     [HideInInspector] public Vector3[] sidewalks;   // two each: one end and the other
-    [HideInInspector] public int people = 150;
+    [HideInInspector] public int people = 420;
     [HideInInspector] public float width = 1.2f;    // how far from the middle of the sidewalk they walk
 
     Line[] lines;

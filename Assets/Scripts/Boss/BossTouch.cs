@@ -25,8 +25,8 @@ public class BossTouch : MonoBehaviour
 
     public static readonly Choice[] Choices =
     {
-        new Choice("high five", "High five", 0.95f, 0.9f), new Choice("handshake", "Shake hands", 0.95f, 1.7f), new Choice("fist bump", "Fist bump", 0.95f, 1f),
-        new Choice("pat", "Pat on the shoulder", 0.8f, 1.3f), new Choice("hug", "Hug", 0.5f, 2f), new Choice("praise", "Well done!", 1.3f, 1.6f),
+        new Choice("high five", "High five", 0.7f, 0.9f), new Choice("handshake", "Shake hands", 0.68f, 1.7f), new Choice("fist bump", "Fist bump", 0.72f, 1f),
+        new Choice("pat", "Pat on the shoulder", 0.8f, 1.3f), new Choice("hug", "Hug", 0.42f, 2f), new Choice("praise", "Well done!", 1.3f, 1.6f),
         new Choice("scold", "Tell them off", 1.15f, 1.9f), new Choice("coffee", "Let's get a coffee", 0f, 0f), new Choice("follow", "Come with me", 0f, 0f)
     };
 
@@ -124,7 +124,7 @@ public class BossTouch : MonoBehaviour
         boss.FacingDistance = choice.distance + (who.IsSeated ? 0.25f : 0.05f);
         who.Touch(this, choice.distance);
         floor.Met(who);
-        for (var time = 0f; who != null && time < 2.2f && (time < 0.25f || !who.FacesBoss || Flat(who.transform.position - transform.position) > boss.FacingDistance + 0.18f); time += Time.deltaTime)
+        for (var time = 0f; who != null && time < 2.2f && (time < 0.25f || !who.FacesBoss || Flat(who.transform.position - transform.position) > boss.FacingDistance + 0.07f); time += Time.deltaTime)
         {
             yield return null;
         }
@@ -161,7 +161,7 @@ public class BossTouch : MonoBehaviour
         ahead = with.transform.position - transform.position;
         ahead.y = 0f;
         ahead.Normalize();
-        var middle = Vector3.Lerp(view.position, with.HeadPosition, 0.5f);
+        var middle = Vector3.Lerp(view.position, with.HeadPosition, 0.45f);      // the boss's shoulders are further back
         var height = with.IsSeated ? -0.12f : 0f;
         switch (now.what)
         {
@@ -173,55 +173,70 @@ public class BossTouch : MonoBehaviour
 
     static Vector3 Side(Vector3 ahead) => Vector3.Cross(Vector3.up, ahead);
 
+    static Quaternion Palm(Vector3 fingers, Vector3 thumb) => Quaternion.LookRotation(fingers, thumb);
+
     // True while the boss's hands are taken.
-    public bool PoseBoss(Animator animator)
+    public bool PoseBoss(HandReach hands)
     {
         if (with == null || progress < 0f)
         {
             return false;
         }
         var at = Meeting(out var ahead);
-        var facing = Quaternion.LookRotation(ahead);
         var side = Side(ahead);
+        var up = Vector3.up;
+        var front = view.position + ahead * 0.45f;
         switch (now.what)
         {
-            case "high five": Hand(animator, AvatarIKGoal.RightHand, at - ahead * 0.07f - Vector3.up * 0.09f, facing * Quaternion.Euler(-80f, 0f, 0f)); break;
-            case "handshake": Hand(animator, AvatarIKGoal.RightHand, at - ahead * 0.07f, facing * Quaternion.Euler(0f, 0f, -90f)); break;
-            case "fist bump": Hand(animator, AvatarIKGoal.RightHand, at - ahead * 0.11f, facing); break;
-            case "pat": Hand(animator, AvatarIKGoal.RightHand, with.Shoulder + Vector3.up * (0.09f + Mathf.Abs(Mathf.Sin(progress * Mathf.PI * 3f)) * 0.05f) - ahead * 0.06f, facing * Quaternion.Euler(10f, -10f, 0f)); break;
-            case "hug":
-                Hand(animator, AvatarIKGoal.RightHand, with.transform.position + Vector3.up * 1.26f + ahead * 0.13f + side * 0.13f, facing * Quaternion.Euler(0f, -80f, 0f));
-                Hand(animator, AvatarIKGoal.LeftHand, with.transform.position + Vector3.up * 1.12f + ahead * 0.13f - side * 0.13f, facing * Quaternion.Euler(0f, 80f, 0f));
+            case "high five":
+            case "handshake":
+            case "fist bump": Meet(hands, at, ahead, side); break;
+            case "pat":
+                var tap = 0.03f + Mathf.Abs(Mathf.Sin(progress * Mathf.PI * 3f)) * 0.06f;
+                hands.Reach(true, with.Shoulder + up * tap, Palm(ahead - up * 0.15f, -side), weight);
                 break;
-            case "praise": Hand(animator, AvatarIKGoal.RightHand, view.position + ahead * 0.42f + side * 0.15f + Vector3.down * 0.2f, facing * Quaternion.Euler(0f, -25f, -90f)); break;
+            case "hug":
+                hands.Reach(true, with.transform.position + up * 1.26f + ahead * 0.1f + side * 0.11f, Palm(-side, up), weight);
+                hands.Reach(false, with.transform.position + up * 1.12f + ahead * 0.1f - side * 0.11f, Palm(side, up), weight);
+                break;
+            case "praise": hands.Reach(true, front + side * 0.14f - up * 0.2f, Palm(ahead - side * 0.8f, up), weight); break;
             case "scold":
                 var wag = Mathf.Sin(progress * Mathf.PI * 8f);
-                Hand(animator, AvatarIKGoal.RightHand, view.position + ahead * 0.42f + side * (0.14f + wag * 0.03f) + Vector3.down * 0.22f, facing * Quaternion.Euler(-65f, wag * 14f, 0f));
+                hands.Reach(true, front + side * (0.15f + wag * 0.03f) - up * 0.24f, Palm(up + ahead * 0.35f + side * (wag * 0.25f), -side), weight);
                 break;
         }
         return true;
     }
 
     // The other person's side of it.
-    public void PoseOther(Animator animator, Worker who)
+    public void PoseOther(HandReach hands, Worker who)
     {
         if (who != with || progress < 0f)
         {
             return;
         }
         var at = Meeting(out var ahead);
-        var facing = Quaternion.LookRotation(-ahead);
         var side = Side(ahead);
+        if (now.what == "hug")
+        {
+            var back = new Vector3(transform.position.x, who.transform.position.y, transform.position.z) - ahead * 0.2f;
+            hands.Reach(true, back + Vector3.up * 1.2f - side * 0.12f, Palm(side, Vector3.up), weight);
+            hands.Reach(false, back + Vector3.up * 1.32f + side * 0.12f, Palm(-side, Vector3.up), weight);
+        }
+        else if (now.what == "high five" || now.what == "handshake" || now.what == "fist bump")
+        {
+            Meet(hands, at, -ahead, -side);
+        }
+    }
+
+    // One right hand of the two, seen by its owner: their ahead, their right side.
+    void Meet(HandReach hands, Vector3 at, Vector3 ahead, Vector3 side)
+    {
         switch (now.what)
         {
-            case "high five": Hand(animator, AvatarIKGoal.RightHand, at + ahead * 0.07f - Vector3.up * 0.09f, facing * Quaternion.Euler(-80f, 0f, 0f)); break;
-            case "handshake": Hand(animator, AvatarIKGoal.RightHand, at + ahead * 0.07f, facing * Quaternion.Euler(0f, 0f, -90f)); break;
-            case "fist bump": Hand(animator, AvatarIKGoal.RightHand, at + ahead * 0.11f, facing); break;
-            case "hug":
-                var back = transform.position - ahead * 0.13f;
-                Hand(animator, AvatarIKGoal.RightHand, back + Vector3.up * 1.2f - side * 0.14f, facing * Quaternion.Euler(0f, -80f, 0f));
-                Hand(animator, AvatarIKGoal.LeftHand, back + Vector3.up * 1.3f + side * 0.14f, facing * Quaternion.Euler(0f, 80f, 0f));
-                break;
+            case "high five": hands.Reach(true, at - ahead * 0.005f, Palm(Vector3.up + ahead * 0.1f, -side), weight); break;
+            case "handshake": hands.Reach(true, at, Palm(ahead - Vector3.up * 0.1f, Vector3.up), weight); break;
+            case "fist bump": hands.Reach(true, at - ahead * 0.07f, Palm(ahead, -side), weight); break;
         }
     }
 
@@ -240,13 +255,5 @@ public class BossTouch : MonoBehaviour
             case "handshake": return 0.7f * weight;
             default: return 0f;
         }
-    }
-
-    void Hand(Animator animator, AvatarIKGoal hand, Vector3 position, Quaternion rotation)
-    {
-        animator.SetIKPositionWeight(hand, weight);
-        animator.SetIKRotationWeight(hand, weight);
-        animator.SetIKPosition(hand, position);
-        animator.SetIKRotation(hand, rotation);
     }
 }

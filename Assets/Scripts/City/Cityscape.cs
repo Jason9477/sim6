@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -18,7 +19,8 @@ public static class Cityscape
     static Mesh cube, leaf;
     static readonly Mesh[] coloredCube = new Mesh[16], coloredLeaf = new Mesh[16];
     static Material palette;
-    static Material[] facades;
+    static Material[] fronts, grounds;
+    static Material shops, lampGlow;
     static readonly List<Mesh> temporary = new List<Mesh>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -43,7 +45,7 @@ public static class Cityscape
 
     static void Resources()
     {
-        if (cube != null) return;
+        if (palette != null) return;     // a second Play finds the mesh again, but not the materials
         var primitive = GameObject.CreatePrimitive(PrimitiveType.Cube);
         cube = primitive.GetComponent<MeshFilter>().sharedMesh;
         Object.Destroy(primitive);
@@ -62,8 +64,11 @@ public static class Cityscape
             coloredCube[i] = Tinted(cube, i);
             coloredLeaf[i] = Tinted(leaf, i);
         }
-        facades = new Material[4];
-        for (var i = 0; i < facades.Length; i++) facades[i] = Facade(i);
+        fronts = new Material[Facades.Kinds];
+        for (var i = 0; i < fronts.Length; i++) fronts[i] = Facades.Front(i);
+        grounds = new[] { Facades.Ground(0), Facades.Ground(1), Facades.Ground(2) };
+        shops = Facades.Shops();
+        lampGlow = new Material(UnityEngine.Resources.Load<Material>("OfficeRuntimeFacade")) { name = "Street lamps" };
     }
 
     static Mesh Tinted(Mesh source, int color)
@@ -102,29 +107,6 @@ public static class Cityscape
         return mesh;
     }
 
-    static Material Facade(int kind)
-    {
-        const int n = 64;
-        var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
-        var pixels = new Color[n * n];
-        var random = new System.Random(100 + kind);
-        var wall = Paint[new[] { 2, 14, 1, 10 }[kind]];
-        var glass = new Color(.24f + kind * .025f, .36f + kind * .015f, .43f + kind * .015f);
-        for (var y = 0; y < n; y++)
-            for (var x = 0; x < n; x++)
-            {
-                var window = x > (kind % 2 == 0 ? 9 : 2) && x < 60 && y > 12 && y < 59;
-                pixels[y * n + x] = window ? Color.Lerp(glass, new Color(.58f,.70f,.76f), y / 110f)
-                    : wall * (.93f + (float)random.NextDouble() * .07f);
-            }
-        tex.SetPixels(pixels);
-        tex.Apply();
-        var mat = OfficeMaterials.Lit();
-        mat.SetTexture("_BaseMap", tex);
-        mat.SetFloat("_Smoothness", .45f);
-        return mat;
-    }
-
     sealed class Batch
     {
         readonly List<CombineInstance> parts = new List<CombineInstance>();
@@ -161,20 +143,89 @@ public static class Cityscape
     }
     static Vector3 V(float x, float y, float z) => new Vector3(x,y,z);
 
-    static Mesh FacadeBox(Vector3 size)
+    // One box of a building, with whole windows.
+    static Mesh Part(Vector3 size, float across, float up, Vector2 shift)
     {
-        var mesh = Object.Instantiate(cube);
-        var normals = mesh.normals;
-        var uv = mesh.uv;
-        for (var i = 0; i < uv.Length; i++)
-        {
-            var n = normals[i];
-            var width = Mathf.Abs(n.x) > .5f ? size.z : size.x;
-            uv[i] = Vector2.Scale(uv[i], new Vector2(width / 3.2f, size.y / 3.6f));
-        }
-        mesh.uv = uv;
+        var mesh = Facades.Block(size, across, up, shift);
         temporary.Add(mesh);
         return mesh;
+    }
+
+    static float Pick(System.Random random, float from, float to) => from + (to - from) * (float)random.NextDouble();
+
+    // A building: shops at the bottom, a body that may step back on the way up, and a roof with things on it.
+    static void Tower(System.Random random, Batch[] towers, Batch shopFronts, Batch solid, Vector3 at, float width, float depth, int floors, bool close)
+    {
+        var kind = floors > 16 ? new[] { 0, 1, 2, 4, 0 }[random.Next(5)] : new[] { 2, 3, 4, 5, 3 }[random.Next(5)];
+        var shift = new Vector2(random.Next(4), random.Next(4)) / 4f;
+        const float shopHeight = 4.6f;
+        var y = at.y;
+        void Box(Batch into, Vector3 size, float across, float up)
+        {
+            into.Add(Part(size, across, up, shift), new Vector3(at.x, y + size.y / 2f, at.z), Vector3.one, Quaternion.identity);
+            y += size.y;
+        }
+        var podium = V(width + (floors > 14 ? 5f : 0.3f), shopHeight, depth + (floors > 14 ? 5f : 0.3f));
+        Box(shopFronts, podium, 5f, shopHeight / 4f);
+        solid.Box(1, V(at.x, y + .12f, at.z), V(podium.x + .5f, .3f, podium.z + .5f));
+
+        var steps = floors > 16 ? random.Next(3) : 0;
+        var left = floors;
+        var size = V(width, 0, depth);
+        for (var step = 0; step <= steps; step++)
+        {
+            var here = step == steps ? left : Mathf.Max(3, Mathf.RoundToInt(left * Pick(random, .45f, .65f)));
+            left -= here;
+            size.y = here * Facades.Floor;
+            Box(towers[kind], size, Facades.Bay, Facades.Floor);
+            // The parapet, and the roof inside it.
+            solid.Box(kind == 1 ? 0 : 1, V(at.x, y + .25f, at.z), V(size.x + .5f, .6f, size.z + .5f));
+            solid.Box(15, V(at.x, y + .56f, at.z), V(size.x - .6f, .04f, size.z - .6f));
+            if (left <= 0) break;
+            size.x *= Pick(random, .68f, .86f);
+            size.z *= Pick(random, .68f, .86f);
+        }
+        if (kind == 0 || kind == 1)
+        {
+            // Fins from the shops to the roof.
+            foreach (var x in new[] { -1, 1 })
+                foreach (var z in new[] { -1, 1 })
+                    solid.Box(kind == 1 ? 15 : 14, V(at.x + x * (width / 2), (at.y + shopHeight + y) / 2f, at.z + z * (depth / 2)), steps == 0 ? V(.7f, y - at.y - shopHeight, .7f) : V(.01f, .01f, .01f));
+        }
+        y += .5f;
+        solid.Box(0, V(at.x + size.x * .12f, y + 1.6f, at.z), V(size.x * .38f, 3.2f, size.z * .34f));
+        solid.Box(1, V(at.x - size.x * .24f, y + .7f, at.z + size.z * .2f), V(3.4f, 1.4f, 2.2f));
+        solid.Box(1, V(at.x - size.x * .24f, y + .7f, at.z - size.z * .16f), V(2.6f, 1.4f, 2.6f));
+        solid.Box(15, V(at.x + size.x * .3f, y + .5f, at.z - size.z * .3f), V(1.2f, 1f, 5f));
+        if (floors > 22)
+        {
+            solid.Box(1, V(at.x + size.x * .12f, y + 9f, at.z), V(.35f, 12f, .35f));
+            solid.Box(5, V(at.x + size.x * .12f, y + 15.2f, at.z), V(.5f, .5f, .5f));
+        }
+        else if (close && kind >= 3)
+        {
+            // A roof garden.
+            solid.Box(8, V(at.x - size.x * .1f, y + .2f, at.z + size.z * .36f), V(size.x * .6f, .5f, size.z * .14f));
+            for (var t = 0; t < 4; t++) Bush(solid, random, V(at.x - size.x * .3f + t * size.x * .13f, y + 1.1f, at.z + size.z * .36f), 1.9f);
+        }
+    }
+
+    static void Bush(Batch solid, System.Random random, Vector3 at, float size)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            var turn = i * 2.1f + Pick(random, 0f, 1f);
+            var off = V(Mathf.Cos(turn), Pick(random, -.25f, .5f), Mathf.Sin(turn)) * (size * .24f);
+            solid.Add(coloredLeaf[random.Next(2) == 0 ? 8 : 9], at + off, V(size, size * .92f, size) * Pick(random, .62f, .85f), Quaternion.Euler(Pick(random, 0f, 60f), Pick(random, 0f, 360f), 0f));
+        }
+    }
+
+    static void StreetTree(Batch solid, System.Random random, Vector3 at)
+    {
+        var tall = Pick(random, 2.4f, 3.3f);
+        solid.Box(10, V(at.x, at.y + tall / 2f, at.z), V(.22f, tall, .22f));
+        solid.Box(15, V(at.x, at.y + .02f, at.z), V(1.3f, .03f, 1.3f));
+        Bush(solid, random, V(at.x, at.y + tall + 1.2f, at.z), Pick(random, 3f, 4.1f));
     }
 
     static void Build(Transform office)
@@ -183,9 +234,14 @@ public static class Cityscape
         var city = Child(office, "Living City").transform;
         var random = new System.Random(83);
         var solid = new Batch();
-        var towers = new[] { new Batch(), new Batch(), new Batch(), new Batch() };
+        var towers = new Batch[Facades.Kinds];
+        for (var i = 0; i < towers.Length; i++) towers[i] = new Batch();
+        var shopFronts = new Batch();
+        var lamps = new Batch();
+        var ground = new[] { new Batch(), new Batch(), new Batch() };
         var g = CityMap.Ground;
-        solid.Box(0, V(20, g - .55f, 11), V(1150, 1, 1000));
+        void Lay(int kind, Vector3 at, Vector3 size) => ground[kind].Add(Part(size, 8f, 8f, Vector2.zero), at, Vector3.one, Quaternion.identity);
+        Lay(0, V(20, g - .55f, 11), V(1150, 1, 1000));
         // Every block lies between two streets, leaving the traffic grid clear.
         for (var ix = -5; ix <= 5; ix++)
             for (var iz = -5; iz <= 5; iz++)
@@ -194,35 +250,37 @@ public static class Cityscape
                 var z = CityMap.StreetZ(iz) + CityMap.BlockZ / 2;
                 var w = CityMap.BlockX - CityMap.Road;
                 var d = CityMap.BlockZ - CityMap.Road;
-                solid.Box(1, V(x, g + .065f, z), V(w, .17f, d));
-                solid.Box(2, V(x, g + .155f, z), V(w - 5, .04f, d - 5));
+                Lay(1, V(x, g + .065f, z), V(w, .17f, d));
+                solid.Box(1, V(x, g + .05f, z), V(w + .3f, .17f, d + .3f));
                 if (ix == 0 && iz == 0)
                 {
                     // The office sits on its own tower, above the public plaza.
-                    solid.Box(4, V(18.75f, (g - .35f) / 2, 10.5f), V(43.5f, -g - .35f, 27));
-                    solid.Box(1, V(18.75f, -.29f, 10.5f), V(44, .12f, 27.5f));
+                    var body = V(38.1f, -g - .35f - 4.6f, 21.6f);
+                    shopFronts.Add(Part(V(42f, 4.6f, 25), 5f, 4.6f / 4f, Vector2.zero), V(18.75f, g + 2.3f, 10.5f), Vector3.one, Quaternion.identity);
+                    towers[0].Add(Part(body, Facades.Bay, Facades.Floor, Vector2.zero), V(18.75f, g + 4.6f + body.y / 2f, 10.5f), Vector3.one, Quaternion.identity);
+                    solid.Box(1, V(18.75f, -.29f, 10.5f), V(38.4f, .12f, 21.9f));
                 }
                 else
                 {
-                    var close = Mathf.Max(Mathf.Abs(ix), Mathf.Abs(iz)) <= 2;
-                    var count = close && random.NextDouble() < .55 ? 2 : 1;
-                    for (var k = 0; k < count; k++)
+                    var ring = Mathf.Max(Mathf.Abs(ix), Mathf.Abs(iz));
+                    var close = ring <= 2;
+                    if (ix == 1 && iz == -1 || ix == -1 && iz == 2)
                     {
-                        var bx = x + (count == 2 ? (k == 0 ? -17 : 17) : 0);
-                        var bw = count == 2 ? 22 + (float)random.NextDouble() * 5 : 26 + (float)random.NextDouble() * 20;
-                        var bd = 24 + (float)random.NextDouble() * 17;
-                        var h = 18 + (float)random.NextDouble() * (close ? 68 : 105);
-                        h = Mathf.Round(h / 3.6f) * 3.6f;
-                        var size = V(bw, h, bd);
-                        var kind = random.Next(4);
-                        towers[kind].Add(FacadeBox(size), V(bx, g + .18f + h / 2, z), size, Quaternion.identity);
-                        solid.Box(1, V(bx, g + .22f + h, z), V(bw + .7f, .45f, bd + .7f));
-                        solid.Box(0, V(bx + bw * .15f, g + 1.3f + h, z), V(bw * .3f, 2f, bd * .25f));
-                        if (close && h < 50)
+                        Park(solid, ground, random, V(x, g + .16f, z), w - 10, d - 10);
+                    }
+                    else
+                    {
+                        // One tower, or a row of two or three houses. The ones next to us stay low enough to see the sky.
+                        var count = random.NextDouble() < .35 ? 1 : random.NextDouble() < .6 ? 2 : 3;
+                        var plot = (w - 11) / count;
+                        for (var k = 0; k < count; k++)
                         {
-                            solid.Box(8, V(bx - bw * .25f, g + .53f + h, z), V(bw * .28f, .25f, bd * .65f));
-                            for (var t = 0; t < 3; t++)
-                                solid.Tree(9, V(bx - bw * .25f, g + 1.5f + h, z + (t - 1) * 4), V(2.2f, 2.8f, 2.2f));
+                            var bw = Mathf.Min(plot - Pick(random, .5f, 5f), 40f);
+                            var bd = Mathf.Min(d - 11 - Pick(random, 0f, 14f), 40f);
+                            var most = count == 1 ? close ? 30 : 42 : close ? 21 : 27;
+                            var floors = Mathf.RoundToInt(Pick(random, ring == 1 ? 5 : 6, most) * Pick(random, .7f, 1f));
+                            var side = random.Next(2) == 0 ? -1f : 1f;
+                            Tower(random, towers, shopFronts, solid, V(x + (k - (count - 1) / 2f) * plot, g + .15f, z + side * (d - 11 - bd) / 2f), bw, bd, floors, close);
                         }
                     }
                 }
@@ -234,8 +292,7 @@ public static class Cityscape
                         {
                             var tx = x + side * (w / 2 - 2.2f);
                             var tz = z + t * 8;
-                            solid.Box(10, V(tx, g + 1.5f, tz), V(.3f, 2.8f, .3f));
-                            solid.Tree(t % 2 == 0 ? 8 : 9, V(tx, g + 3.7f, tz), V(3.2f, 4.1f, 3.2f));
+                            if (random.NextDouble() < .9) StreetTree(solid, random, V(tx, g + CityMap.Kerb, tz));
                         }
                     foreach (var side in new[] { -1, 1 })
                         for (var lamp = -1; lamp <= 1; lamp++)
@@ -246,7 +303,7 @@ public static class Cityscape
                             solid.Box(0, V(lx, g + 3.4f, lz), V(.13f, 6.2f, .13f));
                             solid.Box(0, V(lx + side * .55f, g + 6.42f, lz), V(1.25f, .13f, .16f));
                             solid.Box(1, V(lx + side * 1.03f, g + 6.38f, lz), V(.68f, .17f, .34f));
-                            solid.Box(3, V(lx + side * 1.03f, g + 6.28f, lz), V(.51f, .035f, .27f));
+                            lamps.Box(3, V(lx + side * 1.03f, g + 6.28f, lz), V(.51f, .06f, .27f));
                         }
                 }
             }
@@ -276,10 +333,36 @@ public static class Cityscape
                     }
             }
         solid.Place(city, "Streets, parks and roofs", palette);
-        for (var i = 0; i < towers.Length; i++) towers[i].Place(city, "Buildings " + i, facades[i]);
+        for (var i = 0; i < towers.Length; i++) towers[i].Place(city, "Buildings " + i, fronts[i]);
+        for (var i = 0; i < ground.Length; i++) ground[i].Place(city, "Ground " + i, grounds[i]);
+        shopFronts.Place(city, "Shops", shops);
+        lamps.Place(city, "Lamps", lampGlow);
+        var lights = city.gameObject.AddComponent<CityLights>();
+        lights.windows = fronts.Append(shops).ToArray();
+        lights.lamps = new[] { lampGlow };
+        lights.Night = 0f;
         foreach (var mesh in temporary) Object.Destroy(mesh);
         temporary.Clear();
         Motion(city, crossings.ToArray(), halves.ToArray());
+    }
+
+    // Grass, two paths, a pond and trees.
+    static void Park(Batch solid, Batch[] ground, System.Random random, Vector3 at, float width, float depth)
+    {
+        void Lay(int kind, Vector3 to, Vector3 size) => ground[kind].Add(Part(size, 8f, 8f, Vector2.zero), to, Vector3.one, Quaternion.identity);
+        Lay(2, at + Vector3.up * .05f, V(width, .1f, depth));
+        Lay(1, at + Vector3.up * .06f, V(width, .11f, 3.4f));
+        Lay(1, at + Vector3.up * .065f, V(3.4f, .11f, depth));
+        solid.Box(4, at + V(width * .24f, .1f, depth * .24f), V(width * .3f, .06f, depth * .26f));
+        for (var i = 0; i < 46; i++)
+        {
+            var x = Pick(random, -.48f, .48f) * width;
+            var z = Pick(random, -.48f, .48f) * depth;
+            if (Mathf.Abs(x) < 4f || Mathf.Abs(z) < 4f || x > width * .06f && z > depth * .08f && x < width * .42f && z < depth * .4f) continue;
+            StreetTree(solid, random, at + V(x, .1f, z));
+        }
+        for (var i = -3; i <= 3; i++)
+            if (i != 0) solid.Box(13, at + V(i * width * .13f, .45f, 2.4f), V(1.8f, .12f, .5f));
     }
 
     static Mesh Model(System.Action<Batch> draw)
@@ -301,7 +384,7 @@ public static class Cityscape
     }
 
     // Built in the editor by VehicleBuilder; see Tools/City/Build vehicle meshes.
-    static Mesh Vehicle(string name) => Resources.Load<Mesh>("City/Vehicles/" + name);
+    static Mesh Vehicle(string name) => UnityEngine.Resources.Load<Mesh>("City/Vehicles/" + name);
 
     // A loop round four streets, with a rounded turn at each crossing.
     static Vector3[] Loop(float height)
@@ -356,7 +439,8 @@ public static class Cityscape
         traffic.models = new[] { Vehicle("hatchback_0"), Vehicle("hatchback_1"), Vehicle("saloon_0"), Vehicle("saloon_1"),
             Vehicle("suv_0"), Vehicle("suv_1"), Vehicle("van_0"), Vehicle("van_1"), Vehicle("taxi_0"), Vehicle("taxi_1"),
             Vehicle("bus_0"), Vehicle("bus_1") };
-        traffic.counts = new[] { 11, 11, 9, 9, 6, 6, 6, 6, 4, 4, 2, 2 };
+        traffic.counts = new[] { 38, 38, 34, 34, 26, 26, 17, 17, 21, 21, 7, 7 };
+        traffic.shadow = Model(b => b.Box(7, V(0, .012f, 0), V(1.95f, .01f, 4.7f)));
         traffic.lanes = Ends(CityMap.Lanes(CityMap.Reach));
         var walkers = moving.AddComponent<Pedestrians>();
         walkers.crossings = signals;
@@ -368,25 +452,6 @@ public static class Cityscape
             b.Box(7, V(0,-.82f,.04f), V(.14f,.08f,.27f));
         }) };
         walkers.sidewalks = Ends(CityMap.Sidewalks(CityMap.Reach));
-        var birds = moving.AddComponent<Birds>();
-        birds.material = palette;
-        birds.body = Model(b =>
-        {
-            b.Tree(3, V(0,0,0), V(.16f,.13f,.38f));
-            b.Box(6, V(0,0,.2f), V(.04f,.04f,.08f));
-            b.Box(1, V(0,0,-.21f), V(.13f,.025f,.17f));
-        });
-        birds.leftWing = Model(b => b.Box(3, V(-.36f,0,0), V(.64f,.025f,.17f)));
-        birds.rightWing = Model(b => b.Box(3, V(.36f,0,0), V(.64f,.025f,.17f)));
-        var ways = new List<Vector3>();
-        for (var flock = 0; flock < 3; flock++)
-            for (var i = 0; i < birds.steps; i++)
-            {
-                var t = i * Mathf.PI * 2 / birds.steps;
-                ways.Add(V(18.75f + (25 + flock * 12) * Mathf.Cos(t), 2 + flock * 3 + Mathf.Sin(t * 2) * 1.5f,
-                    10.5f + (17 + flock * 10) * Mathf.Sin(t)));
-            }
-        birds.ways = ways.ToArray();
         MakeAircraft(moving.transform, false);
         MakeAircraft(moving.transform, true);
         moving.SetActive(true);

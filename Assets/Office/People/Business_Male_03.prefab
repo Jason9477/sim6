@@ -559,15 +559,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: d93519818f4fa479396c6f66b371b50c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.17999999
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d93519818f4fa479396c6f66b371b50c, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.000000029802322
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d93519818f4fa479396c6f66b371b50c, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.24
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d93519818f4fa479396c6f66b371b50c, type: 3}
       propertyPath: m_LocalRotation.w
@@ -775,7 +775,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5655194217524284737}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d1a596b3bc1424ed798759e7f3f8e74b, type: 3}
   m_Name: 
@@ -807,8 +807,8 @@ NavMeshAgent:
   m_Radius: 0.24
   m_Speed: 1.35
   m_Acceleration: 4
-  avoidancePriority: 36
-  m_AngularSpeed: 150
+  avoidancePriority: 50
+  m_AngularSpeed: 260
   m_StoppingDistance: 0.05
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
@@ -1069,7 +1069,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5655194217524284737}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ab50f5a564fb74c979b029ac31b6acb8, type: 3}
   m_Name: 
@@ -1158,15 +1158,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3708652038583739270, guid: 918cdee76ad974696907c8d790f097af, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.1366992
+      value: 0.13951527
       objectReference: {fileID: 0}
     - target: {fileID: 3708652038583739270, guid: 918cdee76ad974696907c8d790f097af, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.103087306
+      value: 0.17215602
       objectReference: {fileID: 0}
     - target: {fileID: 3708652038583739270, guid: 918cdee76ad974696907c8d790f097af, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.17999977
+      value: -0.00000015765919
       objectReference: {fileID: 0}
     - target: {fileID: 3708652038583739270, guid: 918cdee76ad974696907c8d790f097af, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1233,7 +1233,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2116348146783041145}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d10c099f12e6d4b63934c4e171962696, type: 3}
   m_Name: 

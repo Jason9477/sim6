@@ -37,6 +37,7 @@ public class PersonInfo : AgentInfo
 {
     public string team = "";
     public string subject = "";
+    public string nature = "";       // their character, in a few words
     public int trust;             // in the boss, 0 to 100
     public string[] friends = Array.Empty<string>();
     public string todo = "";

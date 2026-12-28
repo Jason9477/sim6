@@ -34,7 +34,7 @@ public class SpeechBubble : MonoBehaviour
     {
         back.color = isUrgent ? urgent : normal;
         trail.SetActive(false);
-        var next = $"<size=78%><color=#B9C6CE>{person}</color></size>\n{line}";
+        var next = $"<size=78%><color=#B9C6CE>{person}</color></size>\n<color=#FFFFFF>{line}</color>";
         Fit(next);
     }
 

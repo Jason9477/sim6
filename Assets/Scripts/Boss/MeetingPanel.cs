@@ -110,6 +110,7 @@ public class MeetingPanel : MonoBehaviour
             if (was)
             {
                 log.Clear();
+                log.Add(false, "", "Everybody is on the way to the table.");
             }
             else
             {

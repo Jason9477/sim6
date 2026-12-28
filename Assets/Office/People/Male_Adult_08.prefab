@@ -571,15 +571,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5722382863140456680, guid: 385ad1f99295e43509bc3c0d1c7fd93b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.13652621
+      value: 0.13924976
       objectReference: {fileID: 0}
     - target: {fileID: 5722382863140456680, guid: 385ad1f99295e43509bc3c0d1c7fd93b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.09884417
+      value: 0.16564327
       objectReference: {fileID: 0}
     - target: {fileID: 5722382863140456680, guid: 385ad1f99295e43509bc3c0d1c7fd93b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.17999975
+      value: -0.00000015495995
       objectReference: {fileID: 0}
     - target: {fileID: 5722382863140456680, guid: 385ad1f99295e43509bc3c0d1c7fd93b, type: 3}
       propertyPath: m_LocalRotation.w
@@ -638,7 +638,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4689926406354897095}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d10c099f12e6d4b63934c4e171962696, type: 3}
   m_Name: 
@@ -660,15 +660,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 4e62fb01ec0ae4a67a5bf7842ff8bba8, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.17999999
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4e62fb01ec0ae4a67a5bf7842ff8bba8, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.000000029802322
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4e62fb01ec0ae4a67a5bf7842ff8bba8, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.24
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4e62fb01ec0ae4a67a5bf7842ff8bba8, type: 3}
       propertyPath: m_LocalRotation.w
@@ -811,7 +811,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 716370277858536569}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d1a596b3bc1424ed798759e7f3f8e74b, type: 3}
   m_Name: 
@@ -843,8 +843,8 @@ NavMeshAgent:
   m_Radius: 0.24
   m_Speed: 1.35
   m_Acceleration: 4
-  avoidancePriority: 57
-  m_AngularSpeed: 150
+  avoidancePriority: 50
+  m_AngularSpeed: 260
   m_StoppingDistance: 0.05
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
@@ -1105,7 +1105,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 716370277858536569}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ab50f5a564fb74c979b029ac31b6acb8, type: 3}
   m_Name: 

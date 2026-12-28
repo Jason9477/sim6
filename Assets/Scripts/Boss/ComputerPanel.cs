@@ -220,7 +220,7 @@ public class ComputerPanel : MonoBehaviour
         personState.text = StatusText.Marked(chosen)
             + (chosen.task.Length > 0 && !home ? $"   <noparse>{StatusText.Short(chosen.task, 80)}</noparse>" : "");
         var mind = chosen.thought.Length > 0 ? $"Thinks: {chosen.thought}" : "";
-        personMind.text = $"Feels {chosen.mood}. Trusts you {chosen.trust} of 100."
+        personMind.text = $"{chosen.nature}.\nFeels {chosen.mood}. Trusts you {chosen.trust} of 100."
             + (chosen.friends.Length > 0 ? $" Close to {string.Join(", ", chosen.friends)}." : "")
             + $"\n<i><noparse>{StatusText.Short(mind, 120)}</noparse></i>";
         callInLabel.text = chosen.where == "desk" ? "Back to work" : chosen.where == "office" ? "Call over" : "Call in";
