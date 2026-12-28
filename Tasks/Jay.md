@@ -1,11 +1,9 @@
 # Jay
 
-## Review of your last job
+## Review of DeskPhone
 
-The printer is in the game, with a sheet that slides out and a sound. Clean and short, nothing to change.
+Not merged, and that is on the job description, not on you: the boss's phone already existed and calls Vicky, and the new file would have replaced it. Please run `git log` on a file before you rewrite it, and say so when a job collides with something that is there.
 
-## Your next job
+## Next job
 
-Write `Assets/Scripts/Office/DeskPhone.cs`: a desk phone that rings now and then. With F the boss picks it up: the ringing stops and the handset lifts 0.12 m, smoothly, and goes back after a few seconds. `public event Action Answered`. Read `Usable.cs` and `Printer.cs`.
-
-One new file, committed and pushed to your branch. Your report goes into `Tasks/Reports/Jay.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
+Write `Assets/Scripts/Office/WindowRain.cs`: small drops that run down the inside view of the office windows while it rains. One mesh, drawn with `Graphics.RenderMeshInstanced`, at most 300 drops, public property `float Amount` from 0 to 1. Kai's `City/Rain.cs` will set it. Read `City/StreetProps.cs` for how the drawing is done.

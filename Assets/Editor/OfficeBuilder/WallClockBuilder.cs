@@ -31,7 +31,7 @@ public static class WallClockBuilder
         Hang(root, "Wall Clock Studio A", parts, new Vector3(13.425f, Height, 16.5f), 90f);
         Hang(root, "Wall Clock Studio B", parts, new Vector3(26.925f, Height, 16.5f), 90f);
         Hang(root, "Wall Clock Meeting Room", parts, new Vector3(11.905f, Height, 7.4f), 90f);
-        Hang(root, "Wall Clock Reception", parts, new Vector3(27.095f, Height, 4.5f), 270f);
+        Hang(root, "Wall Clock Reception", parts, new Vector3(27.095f, Height, 7.7f), 270f);
         Hang(root, "Wall Clock Boss Office", parts, new Vector3(27.095f, Height, 12.9f), 270f);
         Hang(root, "Wall Clock Corridor", parts, new Vector3(22.5f, Height, 9.075f), 180f);
     }

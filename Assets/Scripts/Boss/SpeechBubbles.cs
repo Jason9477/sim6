@@ -16,14 +16,18 @@ public class SpeechBubbles : MonoBehaviour
     readonly List<ISpeaker> gone = new List<ISpeaker>();
     RectTransform area;
 
+    CanvasGroup seen;
+
     void Awake()
     {
+        seen = GetComponent<CanvasGroup>();
         area = (RectTransform)transform;
         template.gameObject.SetActive(false);
     }
 
     void LateUpdate()
     {
+        seen.alpha = Mathf.MoveTowards(seen.alpha, boss.Page != null ? 0f : 1f, Time.deltaTime * 4f);     // nothing over what the boss reads
         var view = Camera.main;
         if (view == null)
         {
