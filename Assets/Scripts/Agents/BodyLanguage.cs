@@ -29,7 +29,7 @@ public class BodyLanguage : MonoBehaviour
     static readonly (Regex pattern, string gesture)[] Speech =
     {
         (new Regex(@"\b(haha|lol|hilarious|funny)\b", RegexOptions.IgnoreCase), "laugh"),
-        (new Regex(@"\b(sorry|ugh|tired|exhausted|again)\b", RegexOptions.IgnoreCase), "sigh"),
+        (new Regex(@"\b(sorry|ugh|tired|exhausted)\b", RegexOptions.IgnoreCase), "sigh"),
         (new Regex(@"\b(argh|oops|forgot|mistake|broken)\b", RegexOptions.IgnoreCase), "facepalm"),
         (new Regex(@"\b(no way|never|refuse)\b", RegexOptions.IgnoreCase), "cross arms"),
         (new Regex(@"\b(no|not|nope|wrong|can't)\b", RegexOptions.IgnoreCase), "shake head"),

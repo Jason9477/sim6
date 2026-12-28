@@ -19,5 +19,5 @@
 - Check that the frame cost is fine: Speak runs only when a line starts, nothing per frame.
 
 ## Unsure about
-- The word list and the 70% chance are guesses; they need tuning by eye.
+- The word list and the 70% chance are guesses; they need tuning by eye. The chance is right in code (about 70% of lines are checked). "again" was removed from the sigh words because it is neutral. Sarcasm is not caught, and when a line has two matches the first in the list wins (for example "No, great idea" shakes the head).
 - Some gestures (look away, facepalm) also move the head toward a point. Their effect with a worker who is talking to someone is not checked.
