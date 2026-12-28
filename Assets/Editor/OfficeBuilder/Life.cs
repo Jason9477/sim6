@@ -101,6 +101,7 @@ public static class Life
 
         Wire.Set(systems.gameObject.AddComponent<OfficeNavigation>(), ("office", office), ("ignore", ignore.ToArray()));
         var boss = Boss(office, peopleMask, wallMask, thingMask);
+        WeaponBuilder.Build(boss.GetComponentInChildren<Camera>().transform, boss, floor, peopleMask, wallMask);
         Wire.Set(systems.gameObject.AddComponent<ScreenPictures>(), ("server", server), ("floor", floor), ("boss", boss), ("seats", seats));
         Hud.Build(office, boss, floor, server, work, wallMask);
         var top = SitStandDeskBuilder.Build(office);
