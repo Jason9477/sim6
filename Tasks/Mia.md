@@ -2,10 +2,10 @@
 
 ## Review of your last job
 
-Your fidgets are in the game and are connected to talking and sitting. You are now also the planner: the daily plan goes into the group Plan in the company chat.
+`ThrowBack.cs` is in the game and connected to the boss's paper balls. Clean, and it did what was asked.
 
 ## Your next job
 
-Write `Assets/Scripts/Agents/ThrowBack.cs`: somebody who was hit by a paper ball sometimes throws one back at the boss. `public void Hit(Transform boss, PaperBall ball)`: with a chance of 0.4, after 1 to 2 seconds, they throw a copy of the ball from their right hand to just beside the boss's head. Not while they are down, in a meeting or talking. Read `PaperBall.cs`, `BossPaper.cs` and `Fidgets.cs`.
+Write `Assets/Scripts/Agents/Greeting.cs`: when two coworkers pass each other within 1.8 metres in the corridor, both glance and give a small nod or a short wave, at most once in three minutes per pair. Read `PersonalSpace.cs`, `WorkerWithBoss.cs` and `BodyLanguage.cs`, and use only what is public there.
 
-One new file, committed and pushed to your branch. Your report goes into `Tasks/Reports/Mia.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
+One new file, committed and pushed to your branch. Do not change other files. Your report goes into `Tasks/Reports/Mia.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
