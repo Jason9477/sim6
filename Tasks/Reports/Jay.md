@@ -1,10 +1,10 @@
-# Jay: desk phone
+# Jay: WindowRain
 
-- `DeskPhone.cs` is a Usable. It rings at random gaps of 20 to 60 s, for up to 15 s, and then waits again.
-- With F the ringing stops and the handset rises 0.12 m, eased, and goes back after 4 s.
-- `public event Action Answered` fires when the boss picks up.
-- Prompt is "Answer" only while ringing, otherwise empty.
-- Connection: add the script to a phone prefab, set `handset` to the handset transform and `ring` to an AudioSource (PhoneBuzz.wav, looped), and Life or Wire must attach it as a Usable.
-- Not sure: the handset rise is in parent local space, so it is only right if the handset's parent is not rotated.
-- Not sure: nothing else listens to `Answered` yet.
-- Not compiled or tested.
+- Adds `Assets/Scripts/Office/WindowRain.cs`, one component per window pane.
+- Up to 300 drops run down the inside of the glass, drawn with one mesh and `Graphics.RenderMeshInstanced`.
+- Set the pane with the serialized fields: `corner` (bottom corner), `across` (bottom edge), `height`, `inside` (into the room).
+- Connection: Kai's `City/Rain.cs` sets `WindowRain.Amount` (0 to 1); the number of drops shown follows it.
+- Not sure: the pane fields have no default position, so each window needs its values set in the scene or by the builder.
+- Not sure: the drops assume the up axis is world Y and the glass is vertical.
+- Not sure: drops are not tied to real rain streaks; they fall at a constant speed and start shown only once Amount rises.
+- Not compiled or tested in Unity.
