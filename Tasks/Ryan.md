@@ -2,10 +2,10 @@
 
 ## Review of your last job
 
-The paper ball is in the game. The boss throws it with 4, and people feel it. It lands well and tells others what it struck.
+`BinShot.cs` is in the game: a ball in the bin is counted and shown. `FindObjectsSortMode` is out of date in this Unity version; leave it out next time.
 
 ## Your next job
 
-Write `Assets/Scripts/Boss/BinShot.cs`: a paper ball that lands in a bin counts. Find the bins once at the start (objects named "Bin"). When a ball rests within 0.25 m of one, it drops inside and `public event Action<int> Scored` says how many in a row. A miss starts again at 0. Read `PaperBall.cs` and `BossPaper.cs`.
+Write `Assets/Scripts/Boss/HeadBob.cs`: a very small camera movement for the boss: a step rhythm of at most 1 cm while walking, a short dip on landing after a jump, nothing while sitting or talking. A public bool `On`. Read `BossController.cs`, and move only a local offset, never the camera's own rotation.
 
-One new file, committed and pushed to your branch. Your report goes into `Tasks/Reports/Ryan.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
+One new file, committed and pushed to your branch. Do not change other files. Your report goes into `Tasks/Reports/Ryan.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
