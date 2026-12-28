@@ -1,17 +1,11 @@
-# Tina: more office sounds and ambience
+# Tina: how the office sounds
 
-What it does
-- MoreSounds.cs (Editor/OfficeBuilder) makes, in code, BatSwing, BatThump, GunShot, GunClick, BodyFall, Jump, Land, Clap, City (12 s loop), Birdsong (10 s loop), Night (12 s loop) and Murmur1 to Murmur3 (6 s loops, no words). It is called from OfficeBuild.Pieces, after Sounds.Build.
-- Ambience.cs (Scripts/Office) fades three loops: city louder near the outer glass, birds only by day, night only when dark. Daylight is a property, 1 by default.
-- AmbienceBuilder.cs builds it as one object with three child sources. OfficeBuild.Scene calls it once, after Life.Build.
+What it does: the city through the glass, birdsong by day, and a quiet night hum with crickets. `Ambience` fades the three loops. `AmbienceBuilder` builds them into the scene. `MoreSounds` makes the sound clips in code.
 
-Where things stand
-- Written, committed and pushed on tina/work. Nothing has been compiled or run in Unity by me.
-- Loops end at zero or join by blending (City, Night, Birdsong use Sounds.Save or Loop, Murmur uses its own fade).
+Fixed in this step: nothing ever set `Daylight`. It stayed at 1 from Awake, so the night loop never played and nights were silent. `Ambience.Update` now sets it from the computer's clock: it eases up from 6 to 8 and down from 17 to 19, checked every 5 seconds, and it is smoothed like the other volumes.
 
-Unsure about
-- Nothing sets Daylight yet. Until a lighting or blinds script sets it, birds play and night is silent.
-- Glass distance uses the bounding box of the floor plan (x 0 to 37.5, z 0 to 21), not the exact outline of each room.
-- Ambience finds the boss camera with Camera.main. Life.Build tags the eye as MainCamera, so this should hold.
-- Levels (cityVolume 0.35, birdVolume 0.25, nightVolume 0.2) are guesses to be tuned by ear.
-- Murmur is made from filtered pulses and may sound like a buzz rather than speech.
+Checked by reading only: the Night clip in `MoreSounds.cs` is a 12 s loop made with `Loop`, which turns the start to near zero, and its level is set in `Sounds.Save`. Night volume is 0.2 at full dark.
+
+Where things stand: the branch is ready for review. Nothing has been compiled or played in Unity.
+
+Unsure about: the clock uses the computer's time, not the office time that Jay's `OfficeTime` will give. When that exists, switch to it. The hours 6 to 8 and 17 to 19 are a guess. The night volume may need a listen in the game.
