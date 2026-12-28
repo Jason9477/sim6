@@ -9,7 +9,6 @@ public class Traffic : MonoBehaviour
     const float Decides = 3.5f;         // who would have to brake harder than this drives on
     const float Headway = 1.3f;         // seconds behind the one in front
     const float Standing = 2.2f;        // metres between two cars in a queue
-    const float Haze = 14f;             // metres in which they come and go at the ends of a lane
     const float Sight = 300f;           // metres from the camera in which cars are drawn
     const float Glow = 2.5f;            // lamp brightness at full night
 
@@ -176,11 +175,10 @@ public class Traffic : MonoBehaviour
         {
             car.At -= lane.Length;
         }
-        var shown = Mathf.SmoothStep(0f, 1f, Mathf.Min(car.At, lane.Length - car.At) / Haze);
         var at = lane.From + lane.Way * car.At;
-        if (shown > 0.01f && CityView.Seen(at, eye, forward, Sight))
+        if (CityView.Seen(at, eye, forward, Sight))
         {
-            places[car.Kind][drawn[car.Kind]++] = Matrix4x4.TRS(at, lane.Facing, Vector3.one * shown);
+            places[car.Kind][drawn[car.Kind]++] = Matrix4x4.TRS(at, lane.Facing, Vector3.one);
         }
     }
 

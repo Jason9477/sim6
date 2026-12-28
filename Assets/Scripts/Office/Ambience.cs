@@ -1,14 +1,11 @@
 using UnityEngine;
 
-// The city through the glass, birds by day, and the hum and crickets at night.
 // The city is louder the nearer the boss is to the outer glass.
 public class Ambience : MonoBehaviour
 {
     [SerializeField] AudioSource city;
-    [SerializeField] AudioSource birds;
     [SerializeField] AudioSource night;
     [SerializeField] float cityVolume = 0.35f;
-    [SerializeField] float birdVolume = 0.25f;
     [SerializeField] float nightVolume = 0.2f;
     [SerializeField] float glassReach = 4f;     // metres from the outer glass that still count as near
 
@@ -45,7 +42,6 @@ public class Ambience : MonoBehaviour
         }
         Daylight = Mathf.Lerp(Daylight, sun, ease);
         city.volume = Mathf.Lerp(city.volume, cityVolume * Mathf.Lerp(0.35f, 1f, window), ease);
-        birds.volume = Mathf.Lerp(birds.volume, birdVolume * Daylight, ease);
         night.volume = Mathf.Lerp(night.volume, nightVolume * (1f - Daylight), ease);
     }
 }
