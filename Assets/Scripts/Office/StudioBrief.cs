@@ -19,7 +19,7 @@ public class StudioBrief : MonoBehaviour
         floor = office;
         studio = room;
         backing = OfficeMaterials.Unlit();
-        backing.color = new Color(0.025f, 0.055f, 0.075f);
+        backing.color = ScreenLook.Page;
         var panel = GameObject.CreatePrimitive(PrimitiveType.Quad);
         panel.name = "Studio brief display";
         Destroy(panel.GetComponent<Collider>());
@@ -27,9 +27,9 @@ public class StudioBrief : MonoBehaviour
         panel.transform.localPosition = new Vector3(0, 0, -0.035f);
         panel.transform.localScale = new Vector3(2.28f, 1.18f, 1);
         panel.GetComponent<MeshRenderer>().sharedMaterial = backing;
-        title = Words("Title", 0.43f, 0.17f, 0.64f, new Color(0.72f, 0.91f, 1f));
-        body = Words("Brief", -0.03f, 0.68f, 0.43f, Color.white);
-        footer = Words("Footer", -0.48f, 0.13f, 0.33f, new Color(0.52f, 0.8f, 0.73f));
+        title = Words("Title", 0.46f, 0.17f, 1f, ScreenLook.Ink);
+        body = Words("Brief", -0.02f, 0.76f, 0.88f, ScreenLook.Ink);
+        footer = Words("Footer", -0.49f, 0.11f, 0.6f, ScreenLook.Soft);
         floor.Spoken += Spoken;
         floor.Posted += Posted;
     }
@@ -44,10 +44,12 @@ public class StudioBrief : MonoBehaviour
         text.rectTransform.sizeDelta = new Vector2(2.08f, height);
         text.fontSize = size;
         text.color = color;
-        text.richText = false;
         text.textWrappingMode = TextWrappingModes.Normal;
         text.overflowMode = TextOverflowModes.Truncate;
         text.alignment = TextAlignmentOptions.MidlineLeft;
+        text.enableAutoSizing = true;
+        text.fontSizeMin = size * 0.6f;
+        text.fontSizeMax = size;
         item.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         return text;
     }
@@ -74,23 +76,17 @@ public class StudioBrief : MonoBehaviour
         next = Time.time + 5f;
         var team = floor.Workers.Where(w => w != null && w.Info.seat.StartsWith(studio)).ToArray();
         var busy = team.Count(w => w.Info.state != "idle");
-        title.text = "STUDIO " + studio + "  /  BRIEF";
-        switch (page++ % 3)
+        title.text = "<b>Studio " + studio + "</b>";
+        if (page++ % 3 == 2 && lastMessage.Length > 0)
         {
-            case 0:
-                body.text = team.Length == 0 ? "No one is in yet." :
-                    string.Join("\n", team.Select(w => w.Info.name + "  ·  " + StatusText.Words(w.Info)));
-                break;
-            case 1:
-                body.text = team.Length == 0 ? "No active assignments." :
-                    string.Join("\n", team.Select(w => w.Info.name + "  ·  " +
-                        (string.IsNullOrEmpty(w.Info.task) ? StatusText.Words(w.Info) : StatusText.Short(w.Info.task, 32))));
-                break;
-            default:
-                body.text = string.IsNullOrEmpty(lastMessage) ? "No recent discussion recorded." : lastMessage;
-                break;
+            body.text = "\u201C<noparse>" + StatusText.Short(lastMessage, 130) + "</noparse>\u201D";
         }
-        footer.text = $"{busy} busy   /   {team.Length - busy} available   ·   {OfficeTime.Clock}";
+        else
+        {
+            body.text = team.Length == 0 ? "Nobody is in yet" :
+                string.Join("\n", team.Select(w => $"<color={StatusText.Hex(w.Info.state)}>\u25CF</color> {w.Info.name}   <color={ScreenLook.SoftHex}>{StatusText.Short(StatusText.Words(w.Info), 28)}</color>"));
+        }
+        footer.text = $"{busy} working   {team.Length - busy} free   {OfficeTime.Clock}";
     }
 
     void OnDestroy()

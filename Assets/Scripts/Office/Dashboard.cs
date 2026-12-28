@@ -10,8 +10,8 @@ public class Dashboard : MonoBehaviour
     [SerializeField] TMP_Text title;
     [SerializeField] TMP_Text list;
     [SerializeField] TMP_Text times;
-    [SerializeField] int rows = 9;
-    [SerializeField] int taskLetters = 20;
+    const int Rows = 6;             // six people at a time, in large letters, then the next six
+    const float PageSeconds = 8f;
 
     readonly StringBuilder left = new StringBuilder();
     readonly StringBuilder right = new StringBuilder();
@@ -33,24 +33,20 @@ public class Dashboard : MonoBehaviour
         next = Time.time + 0.5f;
 
         IReadOnlyList<Worker> workers = floor.Workers;
-        title.text = !floor.Connected ? "The Office Now   <color=#F0A83C>Server is off</color>"
-            : $"The Office Now   <color=#9FB0BA>{workers.Count} people</color>";
+        var pages = Mathf.Max(1, Mathf.CeilToInt(workers.Count / (float)Rows));
+        var page = (int)(Time.time / PageSeconds) % pages;
+        title.text = !floor.Connected ? "<b>Server is off</b>" : $"<b>{workers.Count} in the office</b>";
         left.Clear();
         right.Clear();
-        for (var i = 0; i < Mathf.Min(rows, workers.Count); i++)
+        for (var i = page * Rows; i < Mathf.Min((page + 1) * Rows, workers.Count); i++)
         {
             var info = workers[i].Info;
-            left.Append("<color=").Append(StatusText.Hex(info.state)).Append(">\u25CF</color> ")
-                .Append(info.name).Append("  <color=#9FB0BA>").Append(StatusText.Short(info.task.Length > 0 ? info.task : info.role, taskLetters)).Append("</color>\n");
-            right.Append(StatusText.Words(info)).Append('\n');
+            left.Append("<color=").Append(StatusText.Hex(info.state)).Append(">\u25CF</color> ").Append(info.name).Append('\n');
+            right.Append(StatusText.Short(StatusText.Words(info), 26)).Append('\n');
         }
         if (workers.Count == 0)
         {
-            left.Append("<color=#9FB0BA>").Append(floor.Connected ? "Nobody is at work right now." : "Start agent-office/server.py and people will come in.").Append("</color>");
-        }
-        else if (workers.Count > rows)
-        {
-            left.Append("<color=#9FB0BA>and ").Append(workers.Count - rows).Append(" more</color>");
+            left.Append(floor.Connected ? "Nobody is in right now" : "Start agent-office/server.py");
         }
         list.text = left.ToString();
         times.text = right.ToString();

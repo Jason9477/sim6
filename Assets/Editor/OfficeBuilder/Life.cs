@@ -85,9 +85,9 @@ public static class Life
         air.loop = true;
         air.volume = 0.16f;
 
-        foreach (var (name, width, rows, letters) in new[] { ("Boss Wall Screen", 1.905f, 9, 26), ("Boss Monitor", 0.606f, 9, 26), ("Reception Monitor", 0.606f, 9, 26) })
+        foreach (var (name, width) in new[] { ("Boss Wall Screen", 1.905f), ("Boss Monitor", 0.606f), ("Reception Monitor", 0.606f) })
         {
-            Board(Find(office, name), floor, width, rows, letters);
+            Board(Find(office, name), floor, width);
         }
         MeetingScreenBuilder.Build(Find(office, "Meeting Wall Screen"), floor);
         WallClockBuilder.Build(office);
@@ -193,18 +193,18 @@ public static class Life
             ("title", title), ("body", body), ("footer", footer), ("off", Mats.ScreenOff), ("on", on), ("sideArt", side != null ? sideArt : new Material[0]));
     }
 
-    static void Board(Transform screen, OfficeFloor floor, float width, int rows, int letters)
+    static void Board(Transform screen, OfficeFloor floor, float width)
     {
         var card = screen.GetComponentsInChildren<MeshRenderer>().First(r => r.name.EndsWith("Card"));
         GameObjectUtility.SetStaticEditorFlags(card.gameObject, 0);
-        card.sharedMaterial = Mats.Glow("DashboardBack", new Color(0.018f, 0.032f, 0.042f), 1f);
+        card.sharedMaterial = Mats.Glow("ScreenPage", ScreenLook.Page, 1f);
         var k = width / 1.905f;
-        var title = Words(card.transform, "Title", new Vector3(0, 0.44f * k, -0.002f), new Vector2(1.78f * k, 0.13f * k), 0.78f * k, new Color(0.95f, 0.97f, 0.98f), TextAlignmentOptions.MidlineLeft);
-        var list = Words(card.transform, "List", new Vector3(0, -0.07f * k, -0.002f), new Vector2(1.78f * k, 0.84f * k), 0.56f * k, new Color(0.93f, 0.95f, 0.96f), TextAlignmentOptions.TopLeft);
-        var times = Words(card.transform, "States", new Vector3(0, -0.07f * k, -0.002f), new Vector2(1.78f * k, 0.84f * k), 0.56f * k, new Color(0.72f, 0.8f, 0.84f), TextAlignmentOptions.TopRight);
-        list.lineSpacing = 12f;
-        times.lineSpacing = 12f;
-        Wire.Set(card.gameObject.AddComponent<Dashboard>(), ("floor", floor), ("title", title), ("list", list), ("times", times), ("rows", rows), ("taskLetters", letters));
+        var title = Words(card.transform, "Title", new Vector3(0, 0.44f * k, -0.002f), new Vector2(1.78f * k, 0.13f * k), 1f * k, ScreenLook.Ink, TextAlignmentOptions.MidlineLeft);
+        var list = Words(card.transform, "List", new Vector3(0, -0.07f * k, -0.002f), new Vector2(1.78f * k, 0.84f * k), 0.9f * k, ScreenLook.Ink, TextAlignmentOptions.TopLeft);
+        var times = Words(card.transform, "States", new Vector3(0, -0.07f * k, -0.002f), new Vector2(1.78f * k, 0.84f * k), 0.9f * k, ScreenLook.Soft, TextAlignmentOptions.TopRight);
+        list.lineSpacing = 22f;
+        times.lineSpacing = 22f;
+        Wire.Set(card.gameObject.AddComponent<Dashboard>(), ("floor", floor), ("title", title), ("list", list), ("times", times));
     }
 
     // World-space lettering: size is in tenths of a metre.
