@@ -50,6 +50,7 @@ public static class OfficeBuild
         Rooms.Build(Child(office, "Rooms"));
         Lighting.Build(Child(office, "Lighting"));
         Life.Build(office);
+        AmbienceBuilder.Build(office);
         CheckShapes();
         EditorSceneManager.SaveScene(scene, ScenePath);
     }
