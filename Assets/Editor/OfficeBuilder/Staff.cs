@@ -77,7 +77,7 @@ public static class Staff
             ("Stand", "idle_neutral_01"), ("Drink", "drink_idle"), ("Chat", "gestic_talk_neutral_01"),
             ("Rest", "sit_table_idle_neutral_01"), ("Type", "sit_table_breathe_01"), ("Read", "sit_table_idle_neutral_02"),
             ("Think", "sit_table_gestic_thoughtful"), ("Wait", "sit_table_idle_waiting_01"), ("Error", "sit_table_idle_scratch_head"),
-            ("Touch Face", "sit_table_idle_touch_face"), ("Look Around", "sit_table_idle_look_around")
+            ("Shrug", "sit_table_gestic_shrug_01"), ("Wave", "wave_01"), ("Touch Face", "sit_table_idle_touch_face"), ("Look Around", "sit_table_idle_look_around")
         })
         {
             var added = machine.AddState(state);

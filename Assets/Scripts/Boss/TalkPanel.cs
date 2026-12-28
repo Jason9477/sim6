@@ -115,6 +115,10 @@ public class TalkPanel : MonoBehaviour
         {
             Write(line.who == "boss", line.text);
         }
+        if (boss.OnPhone)
+        {
+            Write(false, "Front desk, Vicky speaking.");
+        }
         if (before.Length == 0 && !partner.IsSecretary)
         {
             OnDoing();

@@ -77,6 +77,7 @@ public class BossController : MonoBehaviour
 
     // Whoever the boss is in a conversation with. Walking and looking stop meanwhile.
     public Worker Partner { get; private set; }
+    public bool OnPhone { get; private set; }      // and they are somewhere else
 
     // A conversation, the computer or the menu has the mouse and keyboard.
     public bool Busy => Paused || AtComputer || Partner != null;
@@ -126,10 +127,11 @@ public class BossController : MonoBehaviour
         PauseChanged?.Invoke(pause);
     }
 
-    public void StartTalking(Worker worker)
+    public void StartTalking(Worker worker, bool byPhone = false)
     {
         Partner = worker;
-        worker.Listen(true);
+        worker.Listen(!byPhone);
+        OnPhone = byPhone;
         ShowCursor();
         ConversationChanged?.Invoke(worker);
     }
@@ -141,6 +143,7 @@ public class BossController : MonoBehaviour
             Partner.Listen(false);
         }
         Partner = null;
+        OnPhone = false;
         ShowCursor();
         ConversationChanged?.Invoke(null);
     }
@@ -300,7 +303,7 @@ public class BossController : MonoBehaviour
                 return;
             }
         }
-        if (Partner != null)
+        if (Partner != null && !OnPhone)
         {
             // Past their shoulder, so the face is beside the conversation panel and not behind it.
             Partner.Greet();
@@ -312,7 +315,7 @@ public class BossController : MonoBehaviour
         {
             FindTarget();
         }
-        var angle = Partner != null ? talkAngle : free && zoom.IsPressed() ? zoomAngle : Speed > walkSpeed * 1.2f ? runAngle : viewAngle;
+        var angle = Partner != null && !OnPhone ? talkAngle : free && zoom.IsPressed() ? zoomAngle : Speed > walkSpeed * 1.2f ? runAngle : viewAngle;
         view.fieldOfView = Mathf.Lerp(view.fieldOfView, angle, 1f - Mathf.Exp(-8f * Time.deltaTime));
     }
 

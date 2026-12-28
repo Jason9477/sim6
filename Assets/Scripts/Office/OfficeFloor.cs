@@ -26,6 +26,9 @@ public class OfficeFloor : MonoBehaviour
     [SerializeField] CoffeeMachine coffeeMachine;
     [SerializeField] CupPlace bossCup;
 
+    [Header("The snack room")]
+    [SerializeField] Seat[] cafeSeats;
+
     [Header("Meeting")]
     [SerializeField] Transform meetingTable;
     [SerializeField] float patience = 45f;
@@ -84,6 +87,10 @@ public class OfficeFloor : MonoBehaviour
     // A free place on the sofas in the boss's office, or null when they are full.
     public Seat WaitingSeat(Worker guest) =>
         Claim(waitingSeats.FirstOrDefault(s => s.Occupant == guest) ?? waitingSeats.FirstOrDefault(s => s.Occupant == null && !BossSitsIn(s)), guest);
+
+    // The free chair in the snack room that is nearest to the boss, or null when they are all taken.
+    public Seat CafeSeat(Worker guest, Vector3 near) =>
+        Claim(cafeSeats.Where(s => s.Occupant == null && !BossSitsIn(s)).OrderBy(s => (s.transform.position - near).sqrMagnitude).FirstOrDefault(), guest);
 
     // The chair right in front of the boss's desk, or null while somebody else is still in it.
     public Seat FrontSeat(Worker guest) => FrontIsFree(guest) ? Claim(frontSeat, guest) : null;

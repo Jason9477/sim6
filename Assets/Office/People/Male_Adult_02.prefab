@@ -1242,6 +1242,8 @@ MonoBehaviour:
   mugAt: {x: 0.17, y: 1.06, z: 0.33}
   gripAt: {x: 0.055, y: 0.045, z: -0.05}
   gripTurn: {x: 0, y: -25, z: -80}
+  mugSeated: {x: 0.17, y: 0.88, z: 0.34}
+  mugAtMouth: {x: 0.02, y: 0.03, z: 0.17}
 --- !u!4 &7318001299495986221 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 681672301900842832, guid: b1299ba7d764f4bf5b08a1649e4618d4, type: 3}
