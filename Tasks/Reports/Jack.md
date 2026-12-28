@@ -4,11 +4,12 @@ Branch: jack/work. Not compiled and not run in Unity: I have no way to do that h
 
 ## What it does
 
-- Cars: VehicleBuilder (Assets/Editor/City) builds hatchback, saloon, SUV, van, taxi and bus as rounded
-  meshes, two paints each, saved to Assets/Resources/City/Vehicles. Body, glass, wheels and trim are
-  submesh 0 (palette colour); lamps are submesh 1.
+- Cars: VehicleMeshes (Assets/Scripts/City) builds hatchback, saloon, SUV, van, taxi and bus as rounded
+  meshes at runtime, two paints each. Body, glass, wheels and trim are submesh 0 (palette colour);
+  lamps are submesh 1. No editor step is needed.
 - Traffic: each car is drawn with the body and the lamp submesh. `Night` (0 to 1) makes the lamps glow.
-  Only cars in view get a matrix; all cars keep moving so none of them jumps.
+  Only cars in view get a matrix; all cars keep moving so none of them jumps. Cars keep full size
+  at the ends of the lanes; they are simply out of sight there (the lane ends are about 340 m away).
 - People: four figures instead of six. Every second person can walk in a pair, side by side, same pace
   and steps. People out of view keep walking but are not drawn.
 - Aircraft: the helicopter flies a loop of four streets at 16 m with no pause and no fade at the joins.
@@ -19,10 +20,9 @@ Branch: jack/work. Not compiled and not run in Unity: I have no way to do that h
 
 ## Where things stand
 
-- Cars do not turn at corners yet. They still run along straight lanes and fade in and out at the ends
-  of the lanes, so the turn part of the brief is not done.
-- The vehicle meshes exist only after someone runs Tools/City/Build vehicle meshes once in the Editor.
-  Until then the cars are not drawn (Traffic skips null models).
+- Cars do not turn at corners yet. They still run along straight lanes, so the turn part of the brief
+  is not done. Cars jump from one end of a lane to the other, out of sight.
+- VehicleBuilder in Assets/Editor/City is now unused; it can be removed by whoever owns it.
 - Nothing sets `Traffic.Night` yet; it stays at 0 (day).
 - The airliner trail uses Shader.Find("Sprites/Default"); if that shader is stripped from the build the
   trail will fail. Needs checking.
