@@ -20,9 +20,18 @@ public class Printer : Usable
         }
     }
 
+    public bool Printing => printing;
+    public Vector3 Sheet => sheet.position;
+    public Vector3 Stand => transform.TransformPoint(new Vector3(0f, 0f, -0.75f));
+
+    // Somebody takes the sheet that came out.
+    public void TakeSheet() => sheet.localPosition = sheetIn;
+
     public override string Prompt(BossController boss) => printing ? "" : "Print";
 
-    public override void Use(BossController boss)
+    public override void Use(BossController boss) => Print();
+
+    public void Print()
     {
         if (printing)
         {
