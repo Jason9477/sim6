@@ -8,6 +8,7 @@ using Random = UnityEngine.Random;
 // out what the subagent is doing, runs errands, visits coworkers, and goes home when
 // dismissed. Whatever they are doing, they stop and face the boss for a conversation.
 [RequireComponent(typeof(Animator), typeof(NavMeshAgent), typeof(BodyLanguage))]
+[RequireComponent(typeof(Fidgets))]
 [RequireComponent(typeof(Tumble))]
 public class Worker : MonoBehaviour, ISpeaker
 {
@@ -98,6 +99,7 @@ public class Worker : MonoBehaviour, ISpeaker
     string gesture = "";
     float gestureUntil;
     BodyLanguage body;
+    Fidgets fidgets;
     HandReach palms;
     Tumble tumble;
     float struckUntil = float.NegativeInfinity;
@@ -138,6 +140,7 @@ public class Worker : MonoBehaviour, ISpeaker
         animator = GetComponent<Animator>();
         skull = animator.GetBoneTransform(HumanBodyBones.Head);
         body = GetComponent<BodyLanguage>();
+        fidgets = GetComponent<Fidgets>();
         palms = new HandReach(animator);
         tumble = GetComponent<Tumble>();
         walker = GetComponent<NavMeshAgent>();
@@ -1494,6 +1497,7 @@ public class Worker : MonoBehaviour, ISpeaker
 
         var isTyping = atWork && pose == "Type";
         var isReading = atWork && pose == "Read";
+        fidgets.enabled = IsSeated && !isTyping && !IsDown && !mug.gameObject.activeSelf;
         Ease(ref hands, isTyping || isReading ? 1f : 0f, 3f);
         Ease(ref mouse, isReading ? 1f : 0f, 3f);
         Ease(ref lean, isTyping || isReading ? 1f : 0f, 2f);
@@ -1574,6 +1578,7 @@ public class Worker : MonoBehaviour, ISpeaker
         var open = saying ? Mathf.Clamp01(Mathf.PerlinNoise(Time.time * 9f, seed) * 1.7f - 0.45f) : 0f;
         talk = Mathf.Lerp(talk, open, 1f - Mathf.Exp(-18f * Time.deltaTime));
         face.Talk = talk;
+        fidgets.Talk(saying);
         var mood = SmileFor(Info.mood);
         face.Smile = Info.state == "error" || Info.state == "waiting" ? -0.5f : mood >= 0f && (listening || Focus().HasValue || Time.time < greetUntil) ? Mathf.Max(0.4f, mood) : mood;
     }

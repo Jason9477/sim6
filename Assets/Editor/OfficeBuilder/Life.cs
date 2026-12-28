@@ -104,6 +104,8 @@ public static class Life
         FridgeBuilder.Install(office, boss);
         FruitBuilder.Install(office);
         var eyes = boss.GetComponentInChildren<Camera>().transform;
+        Useful.Print(office);
+        Useful.Paper(boss, server, eyes, peopleMask, wallMask);
         var weapons = WeaponBuilder.Build(eyes, boss, floor, peopleMask, wallMask);
         var touch = Wire.Set(boss.gameObject.AddComponent<BossTouch>(), ("boss", boss), ("server", server), ("floor", floor), ("view", eyes),
             ("sound", boss.GetComponent<AudioSource>()), ("clap", Sounds.Load("Clap")));

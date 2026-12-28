@@ -10,6 +10,40 @@ public static class DeskSounds
         PhoneBuzz();
         ChairCreak();
         PenClick();
+        PaperRustle();
+        Printer();
+    }
+
+    // A sheet being crumpled: many tiny cracks close together.
+    static void PaperRustle()
+    {
+        var random = new System.Random(94);
+        var sound = Empty(0.32f);
+        for (var i = 0; i < 46; i++)
+        {
+            var at = (float)random.NextDouble();
+            Tick(sound, at * at * 0.28f, 0.15f + 0.45f * (float)random.NextDouble() * (1f - at), random);
+        }
+        Save("PaperRustle", sound);
+    }
+
+    // Rollers turning, and the paper hissing through.
+    static void Printer()
+    {
+        var random = new System.Random(95);
+        var sound = Empty(3f);
+        var band = new Band();
+        float phase = 0f;
+        for (var i = 0; i < sound.Length; i++)
+        {
+            var t = i / (float)Sounds.Rate;
+            var on = Mathf.Clamp01(t * 6f) * Mathf.Clamp01((3f - t) * 4f);
+            phase += (92f + 14f * Mathf.Sin(t * 2.1f * Tau)) / Sounds.Rate;
+            var motor = 0.35f * Mathf.Sin(phase * Tau) + 0.18f * Mathf.Sin(phase * Tau * 3f);
+            var roll = 0.6f + 0.4f * Mathf.Sin(t * 7f * Tau);
+            sound[i] = on * 0.6f * (motor + roll * band.Next(Noise(random), 1800f, 0.5f));
+        }
+        Save("Printer", sound);
     }
 
     // A motor buzzes in two short bursts, and the wood under the phone rings a little.

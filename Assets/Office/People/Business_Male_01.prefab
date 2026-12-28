@@ -755,6 +755,9 @@ PrefabInstance:
       addedObject: {fileID: 5317293503468131233}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6039a198edcbf497a8b9960c40965084, type: 3}
       insertIndex: -1
+      addedObject: {fileID: 355377324441103701}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6039a198edcbf497a8b9960c40965084, type: 3}
+      insertIndex: -1
       addedObject: {fileID: 1032254101150782072}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6039a198edcbf497a8b9960c40965084, type: 3}
       insertIndex: -1
@@ -1170,6 +1173,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 854200366c76b47e0addaf5954aa3acb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BodyLanguage
+--- !u!114 &355377324441103701
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6837770271909464431}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01e72d862242c4780883e54c353dd4ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Fidgets
+  minWait: 20
+  maxWait: 60
+  length: 2.5
 --- !u!114 &1032254101150782072
 MonoBehaviour:
   m_ObjectHideFlags: 0

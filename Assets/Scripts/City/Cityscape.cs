@@ -384,7 +384,7 @@ public static class Cityscape
     }
 
     // Built in code at runtime, so no editor step is needed.
-    static Mesh Vehicle(string name) => VehicleMeshes.Make(name);
+    static Mesh Vehicle(string name) => UnityEngine.Resources.Load<Mesh>("City/Vehicles/" + name);
 
     // A loop round four streets, with a rounded turn at each crossing.
     static Vector3[] Loop(float height)
