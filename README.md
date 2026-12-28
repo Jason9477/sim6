@@ -18,3 +18,7 @@ Move with WASD, look with the mouse, and press F to use things and talk to peopl
 ## Models from others
 
 People and animations: Microsoft Rocketbox, MIT license. Furniture and materials: Poly Haven, CC0. See the notes in `Assets/ThirdParty`.
+
+## To do
+
+See [TODO.md](TODO.md) (in Chinese). Jobs and rules for everyone who works on the code are in [Tasks](Tasks/RULES.md).
