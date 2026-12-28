@@ -1,5 +1,7 @@
 # Mia: speech to gesture
 
+**Status: NOT RUN in Unity. Not done until someone runs the steps below.**
+
 ## What it does
 - BodyLanguage.Speak(words) checks what a worker says against a short list of word patterns and plays the matching gesture (laugh, sigh, shake head, nod, thumbs up, clap, point, and so on). The first match wins.
 - It fires on about 70% of lines, so not every line gestures.
@@ -9,6 +11,14 @@
 ## Where things stand
 - Code is written, not compiled and not run in Unity.
 - Before this, BodyLanguage.Play was never called anywhere, so no gesture ever played.
+
+## How to run it in Unity
+1. Pull branch mia/work (this branch) into a Unity 6 project that has the Input System, URP and TextMeshPro set up.
+2. Open the office scene, and wait for the console to finish compiling. Look for errors in Assets/Scripts/Agents/BodyLanguage.cs and Worker.cs.
+3. Press Play. Walk to a worker at a desk, look at them from close by and press F to talk, or wait for passing talk above a desk.
+4. Watch the speech bubble. When a line has a matching word (for example "haha" for laugh, "no" for shake head, "great" for thumbs up), the worker should gesture within about a second, in about 7 out of 10 lines.
+5. Watch the gesture: it should ease in and out, and end with the hands and head back at rest. Repeat for a worker at the meeting table.
+6. Stop Play, and note in this file what happened: which words gave which gesture, anything stuck, and any console errors.
 
 ## Needs a Unity run
 - Scene compiles: the Regex tuple array and the foreach deconstruction in BodyLanguage.cs.
