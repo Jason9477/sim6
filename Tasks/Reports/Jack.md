@@ -1,8 +1,8 @@
-# Jack: parked cars
+# Jack: street props
 
-ParkedCars.cs puts parked cars along both kerbs of the four streets around our block.
-Cars stop one stop line (12.5 m) short of each crossing, leave random gaps, and face the way traffic runs on their side.
-Drawn with RenderMeshInstanced, only when in sight, like Traffic.
-Connection: call `ParkedCars.Make(moving.transform, palette);` in Cityscape.Motion.
-Not compiled and not tested in Unity.
-Unsure: with four lanes filling the 14 m road, the cars sit on the pavement edge, and street trees at 8.2 m may poke into them.
+- `StreetProps.cs` puts litter bins, a post box, bicycle stands with three bicycles each, and a news stand on the pavement of the four streets round our block.
+- Everything stands 9 to 11.5 m from the middle of a street, and 12.7 m or more from a crossing (bins and posts at along 23 to 47 m, the kiosk at 14.5 m).
+- One mesh per kind, drawn each frame with `Graphics.RenderMeshInstanced`, with `OfficeMaterials.Lit()` and instancing on. Nothing is allocated per frame.
+- Connect it with one line in `Cityscape.Motion`, after the traffic lights: `moving.AddComponent<StreetProps>();`
+- Not compiled and not tested in Unity: I cannot run Unity here, so please test it before merging.
+- Not sure: the props only avoid the trees and lamps by spacing, not by a check; the bicycle wheels are solid boxes, not rings; and the bikes overlap the stand rail a little.
