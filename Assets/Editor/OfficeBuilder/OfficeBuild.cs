@@ -26,6 +26,7 @@ public static class OfficeBuild
         Furniture.Build();
         Fixtures.Build();
         Sounds.Build();
+        MoreSounds.Build();
         Staff.Build(Life.PeopleLayer());
         AssetDatabase.SaveAssets();
     }
