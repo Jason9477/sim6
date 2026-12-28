@@ -116,7 +116,11 @@ public class BossWeapons : MonoBehaviour
     {
         var now = Time.time;
         var dt = Time.deltaTime;
-        if (!boss.Busy && boss.Seated == 0f)
+        if (Held != Kind.None && (boss.HandsFull || boss.Seated > 0f))
+        {
+            Hold(Kind.None);
+        }
+        if (!boss.Busy && !boss.Choosing && boss.Facing == null && boss.Seated == 0f)
         {
             Read(now);
             if (Held == Kind.Gun && now >= nextAim)
@@ -229,8 +233,10 @@ public class BossWeapons : MonoBehaviour
         var from = transform.position;
         var dir = transform.forward;
         Worker struck = null;
+        var reach = RangeMetres;
         if (Physics.Raycast(from, dir, out var hit, RangeMetres, people.value | blocks.value, QueryTriggerInteraction.Ignore))
         {
+            reach = hit.distance;
             struck = hit.collider.GetComponentInParent<Worker>();
             if (struck != null)
             {
@@ -242,7 +248,7 @@ public class BossWeapons : MonoBehaviour
             }
         }
 
-        var count = Physics.OverlapCapsuleNonAlloc(from, from + dir * RangeMetres, 1.2f, near, people, QueryTriggerInteraction.Collide);
+        var count = Physics.OverlapCapsuleNonAlloc(from, from + dir * reach, 1.2f, near, people, QueryTriggerInteraction.Collide);
         for (var i = 0; i < count; i++)
         {
             var worker = near[i].GetComponentInParent<Worker>();

@@ -79,8 +79,7 @@ public static class Life
             ("spots", Spots(office)), ("women", Staff.Load(true)), ("men", Staff.Load(false)),
             ("secretary", secretary.GetComponent<Worker>()), ("secretaryPost", post),
             ("waitingSeats", Useful.Waiting(office)), ("frontSeat", Useful.Front(office)), ("cafeSeats", Useful.Cafe(office)), ("guestSpot", Point(systems, "Guest Spot", new Vector3(31.1f, 0, 16.5f), 45f)),
-            ("coffeeMachine", Useful.Coffee(office)), ("bossCup", cups[0]), ("meetingTable", Find(office, "MeetingTable")));
-        Wire.Set(secretary.GetComponent<Receptionist>(), ("floor", floor));
+            ("coffeeMachine", Useful.Coffee(office)), ("bossCup", cups[0]), ("meetingTable", Find(office, "MeetingTable")), ("meetingScreen", Find(office, "Meeting Wall Screen")), ("hostSpot", HostSpot(office, systems)));
         var air = systems.gameObject.AddComponent<AudioSource>();
         air.clip = Sounds.Load("AirConditioning");
         air.loop = true;
@@ -102,12 +101,31 @@ public static class Life
 
         Wire.Set(systems.gameObject.AddComponent<OfficeNavigation>(), ("office", office), ("ignore", ignore.ToArray()));
         var boss = Boss(office, peopleMask, wallMask, thingMask);
-        WeaponBuilder.Build(boss.GetComponentInChildren<Camera>().transform, boss, floor, peopleMask, wallMask);
+        FridgeBuilder.Install(office, boss);
+        FruitBuilder.Install(office);
+        var eyes = boss.GetComponentInChildren<Camera>().transform;
+        var weapons = WeaponBuilder.Build(eyes, boss, floor, peopleMask, wallMask);
+        var touch = Wire.Set(boss.gameObject.AddComponent<BossTouch>(), ("boss", boss), ("server", server), ("floor", floor), ("view", eyes),
+            ("sound", boss.GetComponent<AudioSource>()), ("clap", Sounds.Load("Clap")));
+        Wire.Set(boss.GetComponentInChildren<BossBody>(), ("touch", touch), ("weapons", weapons));
         Wire.Set(systems.gameObject.AddComponent<ScreenPictures>(), ("server", server), ("floor", floor), ("boss", boss), ("seats", seats));
-        Hud.Build(office, boss, floor, server, work, wallMask);
+        Hud.Build(office, boss, floor, server, work, touch, wallMask);
         var top = SitStandDeskBuilder.Build(office);
         DeskPhoneBuilder.Build(top, floor);
         DeskLampBuilder.Build(top);
+    }
+
+    // Beside the wall screen, facing the table.
+    static Transform HostSpot(Transform office, Transform systems)
+    {
+        var screen = Find(office, "Meeting Wall Screen").position;
+        var table = Find(office, "MeetingTable").position;
+        var into = table - screen;
+        into.y = 0f;
+        into = Mathf.Abs(into.x) > Mathf.Abs(into.z) ? new Vector3(Mathf.Sign(into.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(into.z));
+        var side = Vector3.Cross(Vector3.up, into);
+        var at = new Vector3(screen.x, 0f, screen.z) + into * 0.6f + side * 1.45f;
+        return Point(systems, "Host Spot", at, Quaternion.LookRotation(into - side * 0.45f).eulerAngles.y);
     }
 
     public static Transform Find(Transform office, string name) => office.GetComponentsInChildren<Transform>().First(t => t.name == name);
@@ -304,7 +322,7 @@ public static class Life
 
         // The boss is on the People layer so doors notice them. The F ray leaves that layer out for things.
         var control = Wire.Set(boss.AddComponent<BossController>(), ("head", eye.transform), ("people", people), ("blocks", walls), ("things", things), ("steps", steps),
-            ("sipSound", Sounds.Load("Sip")), ("stepSounds", new[] { Sounds.Load("Step1"), Sounds.Load("Step2"), Sounds.Load("Step3"), Sounds.Load("Step4") }));
+            ("sipSound", Sounds.Load("Sip")), ("jumpSound", Sounds.Load("Jump")), ("landSound", Sounds.Load("Land")), ("stepSounds", new[] { Sounds.Load("Step1"), Sounds.Load("Step2"), Sounds.Load("Step3"), Sounds.Load("Step4") }));
         var figure = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Staff.Folder}/BossBody.prefab"), boss.transform);
         figure.transform.localPosition = new Vector3(0, 0, -0.17f);
         Wire.Set(figure.GetComponent<BossBody>(), ("boss", control), ("view", eye.transform));

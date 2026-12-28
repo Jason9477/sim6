@@ -46,7 +46,7 @@ public class CoffeeMachine : Usable
 
     public override string Prompt(BossController boss)
     {
-        return Running || user != null ? "" : !Ready ? "Make a coffee" : boss.HasMug ? "" : "Take the coffee";
+        return Running || user != null ? "" : !Ready ? "Make a coffee" : boss.HandsFull ? "" : "Take the coffee";
     }
 
     public override void Use(BossController boss)

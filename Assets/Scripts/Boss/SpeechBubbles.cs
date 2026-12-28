@@ -62,11 +62,20 @@ public class SpeechBubbles : MonoBehaviour
         var distance = Vector3.Distance(view.transform.position, head);
         var waiting = speaker.Urgent;
         var heard = speaker.Line.Length > 0 && distance < hearing && !Physics.Linecast(view.transform.position, head, walls, QueryTriggerInteraction.Ignore);
-        var visible = at.z > 0.2f && !boss.Busy && (waiting || heard);
+        // The boss can tell what somebody is thinking by looking at them.
+        var thinks = !heard && !waiting && speaker.Thought.Length > 0 && distance < hearing && ReferenceEquals(speaker, boss.LookingAt);
+        var visible = at.z > 0.2f && !boss.Busy && (waiting || heard || thinks);
 
         if (visible)
         {
-            bubble.Write(speaker.Name, heard ? speaker.Line : "Needs your approval", waiting);
+            if (thinks)
+            {
+                bubble.Think(speaker.Thought);
+            }
+            else
+            {
+                bubble.Write(speaker.Name, heard ? speaker.Line : "Needs your approval", waiting);
+            }
             var size = area.rect.size;
             bubble.Rect.anchoredPosition = new Vector2((at.x - 0.5f) * size.x, (at.y - 0.5f) * size.y);
             bubble.Rect.localScale = Vector3.one * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(2f, hearing, distance));

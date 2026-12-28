@@ -22,6 +22,10 @@ public class BossBody : MonoBehaviour
     [SerializeField] Vector3 gripTurn = new Vector3(0f, -25f, -80f);
     [SerializeField] float gripCurl = 42f;
 
+    [Header("With somebody, or with something in the hand")]
+    [SerializeField] BossTouch touch;
+    [SerializeField] BossWeapons weapons;
+
     static readonly int Speed = Animator.StringToHash("Speed");
 
     Animator animator;
@@ -31,6 +35,7 @@ public class BossBody : MonoBehaviour
     float carry;
     float sipSince = float.NegativeInfinity;
     bool sitPose;
+    float armed;
     Vector3 shift;      // keeps the neck behind and below the eyes, whatever the pose
 
     void Awake() => animator = GetComponent<Animator>();
@@ -53,7 +58,7 @@ public class BossBody : MonoBehaviour
         reachUntil = Time.time + 0.35f;
     }
 
-    void OnSipped() => sipSince = Time.time;
+    void OnSipped() => sipSince = boss.HasMug ? Time.time : sipSince;
 
     void Update()
     {
@@ -66,13 +71,31 @@ public class BossBody : MonoBehaviour
             sitPose = sit;
             animator.CrossFadeInFixedTime(sit ? "Rest" : "Move", 0.6f);
         }
-        reach = Mathf.MoveTowards(reach, Time.time < reachUntil && !boss.HasMug ? 1f : 0f, Time.deltaTime * 4.5f);
+        reach = Mathf.MoveTowards(reach, Time.time < reachUntil && !boss.HandsFull ? 1f : 0f, Time.deltaTime * 4.5f);
         carry = Mathf.MoveTowards(carry, boss.HasMug ? 1f : 0f, Time.deltaTime * 4f);
         mug.gameObject.SetActive(boss.HasMug);
     }
 
     void OnAnimatorIK(int layer)
     {
+        if (touch.PoseBoss(animator))
+        {
+            return;
+        }
+        if (weapons.Grip != null)
+        {
+            armed = Mathf.MoveTowards(armed, 1f, Time.deltaTime * 5f);
+            animator.SetIKPositionWeight(AvatarIKGoal.RightHand, armed);
+            animator.SetIKRotationWeight(AvatarIKGoal.RightHand, armed);
+            animator.SetIKPosition(AvatarIKGoal.RightHand, weapons.Grip.position);
+            animator.SetIKRotation(AvatarIKGoal.RightHand, weapons.Grip.rotation);
+            return;
+        }
+        armed = 0f;
+        if (boss.Snack != null)
+        {
+            return;     // SnackHand has the hand
+        }
         // The hand follows the view sideways, but only a little up and down.
         var ahead = Vector3.ProjectOnPlane(view.forward, Vector3.up);
         var facing = Quaternion.LookRotation(ahead.sqrMagnitude > 0.001f ? ahead : transform.forward);
@@ -104,7 +127,7 @@ public class BossBody : MonoBehaviour
 
         foreach (var finger in rightFingers)
         {
-            finger.localRotation *= Quaternion.Euler(0f, 0f, -gripCurl * carry);
+            finger.localRotation *= Quaternion.Euler(0f, 0f, -gripCurl * Mathf.Max(carry, armed * 1.25f, touch.Curl(finger)));
         }
     }
 }

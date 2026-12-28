@@ -819,6 +819,8 @@ MonoBehaviour:
   gripAt: {x: 0.055, y: 0.045, z: -0.05}
   gripTurn: {x: 0, y: -25, z: -80}
   gripCurl: 42
+  touch: {fileID: 0}
+  weapons: {fileID: 0}
 --- !u!4 &7934425161027185678 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 926215472100687996, guid: b105b1e9a572b45b99b0365079dabc95, type: 3}

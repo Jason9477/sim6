@@ -26,6 +26,7 @@ public class ComputerPanel : MonoBehaviour
     [SerializeField] ListRow personRow;
     [SerializeField] TMP_Text personName;
     [SerializeField] TMP_Text personState;
+    [SerializeField] TMP_Text personMind;
     [SerializeField] RawImage screen;
     [SerializeField] TMP_Text noScreen;
     [SerializeField] Button message;
@@ -34,7 +35,7 @@ public class ComputerPanel : MonoBehaviour
     [SerializeField] Button stop;
     [SerializeField] TMP_Text stopLabel;
     [SerializeField] Button goHome;
-    [SerializeField] Button hire;
+    [SerializeField] TMP_Text goHomeLabel;
     [SerializeField] Button meeting;
     [SerializeField] TMP_Text meetingLabel;
     [SerializeField] TMP_Text answer;
@@ -84,7 +85,6 @@ public class ComputerPanel : MonoBehaviour
         callIn.onClick.AddListener(OnCallIn);
         stop.onClick.AddListener(OnStop);
         goHome.onClick.AddListener(OnGoHome);
-        hire.onClick.AddListener(OnHire);
         meeting.onClick.AddListener(OnMeeting);
         send.onClick.AddListener(OnSend);
         words.onSubmit.AddListener(OnSubmit);
@@ -104,7 +104,6 @@ public class ComputerPanel : MonoBehaviour
         callIn.onClick.RemoveListener(OnCallIn);
         stop.onClick.RemoveListener(OnStop);
         goHome.onClick.RemoveListener(OnGoHome);
-        hire.onClick.RemoveListener(OnHire);
         meeting.onClick.RemoveListener(OnMeeting);
         send.onClick.RemoveListener(OnSend);
         words.onSubmit.RemoveListener(OnSubmit);
@@ -117,6 +116,7 @@ public class ComputerPanel : MonoBehaviour
         answer.text = "";
         nextWrite = 0f;
         nextPicture = 0f;
+        nextStaff = 0f;
         if (open)
         {
             Load();
@@ -180,31 +180,60 @@ public class ComputerPanel : MonoBehaviour
 
     // ---- Everyone
 
+    PersonInfo[] staff = System.Array.Empty<PersonInfo>();
+    float nextStaff;
+
+    // Everybody who works here, also those at home.
+    async void LoadStaff()
+    {
+        nextStaff = float.MaxValue;
+        var now = await server.People();
+        nextStaff = Time.unscaledTime + 3f;
+        if (this != null && now != null)
+        {
+            staff = now;
+            nextWrite = 0f;
+        }
+    }
+
     void WritePeople()
     {
-        var index = 0;
-        foreach (var worker in floor.Everyone)
+        if (Time.unscaledTime >= nextStaff)
         {
-            var info = worker.Info;
-            Row(people, personRow, index++, OnPerson).Show(info.id, info.name, worker.SeatName,
-                StatusText.Marked(info), info.id == person);
+            LoadStaff();
+        }
+        var index = 0;
+        foreach (var who in staff)
+        {
+            Row(people, personRow, index++, OnPerson).Show(who.id, who.name, who.team, StatusText.Marked(who), who.id == person);
         }
         Hide(people, index);
 
-        var chosen = floor.Find(person);
+        var chosen = staff.FirstOrDefault(p => p.id == person) ?? staff.FirstOrDefault();
         if (chosen == null)
         {
-            person = floor.Secretary.Info.id;
             return;
         }
-        var who = chosen.Info;
-        personName.text = $"{who.name}  <size=62%><color=#646D75>{who.role}</color></size>";
-        personState.text = StatusText.Marked(who)
-            + (who.task.Length > 0 ? $"   <noparse>{StatusText.Short(who.task, 80)}</noparse>" : "");
-        callInLabel.text = who.where == "desk" ? "Back to work" : who.where == "office" ? "Call over" : "Call in";
-        stopLabel.text = who.where == "office" ? "Back to work" : "Stop";
+        person = chosen.id;
+        var home = IsHome(person);
+        personName.text = $"{chosen.name}  <size=62%><color=#646D75>{chosen.role}</color></size>";
+        personState.text = StatusText.Marked(chosen)
+            + (chosen.task.Length > 0 && !home ? $"   <noparse>{StatusText.Short(chosen.task, 80)}</noparse>" : "");
+        var mind = chosen.thought.Length > 0 ? $"Thinks: {chosen.thought}" : "";
+        personMind.text = $"Feels {chosen.mood}. Trusts you {chosen.trust} of 100."
+            + (chosen.friends.Length > 0 ? $" Close to {string.Join(", ", chosen.friends)}." : "")
+            + $"\n<i><noparse>{StatusText.Short(mind, 120)}</noparse></i>";
+        callInLabel.text = chosen.where == "desk" ? "Back to work" : chosen.where == "office" ? "Call over" : "Call in";
+        stopLabel.text = chosen.where == "office" ? "Back to work" : "Stop";
+        goHomeLabel.text = home ? "Call to work" : "Send home";
         meetingLabel.text = floor.Meeting ? "End the Meeting" : "Call a Meeting";
-        goHome.interactable = !chosen.IsSecretary;
+        callIn.interactable = stop.interactable = !home;
+        goHome.interactable = person != floor.Secretary.Info.id;
+        if (home)
+        {
+            screen.enabled = false;
+            noScreen.text = "At home. The computer is off.";
+        }
     }
 
     void OnPerson(string id)
@@ -219,7 +248,7 @@ public class ComputerPanel : MonoBehaviour
 
     async void ShowScreen(string id)
     {
-        var jpeg = await server.Picture(id, true);
+        var jpeg = IsHome(id) ? null : await server.Picture(id, true);
         if (this == null)
         {
             return;
@@ -251,13 +280,14 @@ public class ComputerPanel : MonoBehaviour
     // Into the office first, then over to the desk, then back to work.
     void OnCallIn()
     {
-        var where = floor.Find(person).Info.where;
+        var where = floor.Find(person)?.Info.where ?? "";
         Answer(where == "desk" ? server.SendBack(person) : where == "office" ? server.CallOver(person) : server.CallIn(person));
     }
 
-    void OnStop() => Answer(floor.Find(person).Info.where == "office" ? server.SendBack(person) : server.Stop(person));
-    void OnGoHome() => Answer(server.Dismiss(person));
-    void OnHire() => Answer(server.Hire());
+    void OnStop() => Answer(floor.Find(person)?.Info.where == "office" ? server.SendBack(person) : server.Stop(person));
+    void OnGoHome() => Answer(IsHome(person) ? server.CallToWork(person) : server.Dismiss(person));
+
+    bool IsHome(string id) => floor.Find(id) == null;
 
     void OnMeeting()
     {
@@ -268,7 +298,7 @@ public class ComputerPanel : MonoBehaviour
             return;
         }
         var called = floor.CallMeeting();
-        answer.text = called > 0 ? $"{called} on their way to the meeting room." : "Nobody is free for a meeting right now.";
+        answer.text = called > 0 ? $"{called} on their way to the meeting room." : "Nobody is in for a meeting right now.";
     }
 
     async void Answer(Task<string> request)

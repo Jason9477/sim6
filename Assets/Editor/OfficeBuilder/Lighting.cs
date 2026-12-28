@@ -102,6 +102,7 @@ public static class Lighting
 
         Probes(root);
         Look(root);
+        Wire.Set(root.gameObject.AddComponent<DayNight>(), ("sun", sun), ("reflections", root.GetComponentsInChildren<ReflectionProbe>()));
         Bake();
     }
 

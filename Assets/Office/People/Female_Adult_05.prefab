@@ -637,15 +637,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3801659993519427071, guid: 3c9d65f84a1524353b49f5eff469b546, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.18587825
+      value: 0.17166805
       objectReference: {fileID: 0}
     - target: {fileID: 3801659993519427071, guid: 3c9d65f84a1524353b49f5eff469b546, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.103606425
+      value: 0.0156382
       objectReference: {fileID: 0}
     - target: {fileID: 3801659993519427071, guid: 3c9d65f84a1524353b49f5eff469b546, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.00000015729611
+      value: 0.17999974
       objectReference: {fileID: 0}
     - target: {fileID: 3801659993519427071, guid: 3c9d65f84a1524353b49f5eff469b546, type: 3}
       propertyPath: m_LocalRotation.w
@@ -712,7 +712,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3826260109426365857}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d10c099f12e6d4b63934c4e171962696, type: 3}
   m_Name: 
@@ -734,15 +734,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: ad3544a3a67964e86b771974f75c6008, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 0.17999999
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ad3544a3a67964e86b771974f75c6008, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 0.000000029802322
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ad3544a3a67964e86b771974f75c6008, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: 0.24
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ad3544a3a67964e86b771974f75c6008, type: 3}
       propertyPath: m_LocalRotation.w
@@ -836,6 +836,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ad3544a3a67964e86b771974f75c6008, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1483078456867728986}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ad3544a3a67964e86b771974f75c6008, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7976498843131321051}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ad3544a3a67964e86b771974f75c6008, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4896988631804328509}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ad3544a3a67964e86b771974f75c6008, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7869957299237430116}
@@ -980,7 +986,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8927684722877568335}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d1a596b3bc1424ed798759e7f3f8e74b, type: 3}
   m_Name: 
@@ -1012,8 +1018,8 @@ NavMeshAgent:
   m_Radius: 0.24
   m_Speed: 1.35
   m_Acceleration: 4
-  avoidancePriority: 50
-  m_AngularSpeed: 260
+  avoidancePriority: 59
+  m_AngularSpeed: 150
   m_StoppingDistance: 0.05
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
@@ -1243,7 +1249,7 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!114 &7869957299237430116
+--- !u!114 &7976498843131321051
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1251,6 +1257,30 @@ MonoBehaviour:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8927684722877568335}
   m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 854200366c76b47e0addaf5954aa3acb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BodyLanguage
+--- !u!114 &4896988631804328509
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8927684722877568335}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e46845176d06f4660a83afaf6f650227, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Tumble
+--- !u!114 &7869957299237430116
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8927684722877568335}
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ab50f5a564fb74c979b029ac31b6acb8, type: 3}
   m_Name: 
@@ -1266,6 +1296,7 @@ MonoBehaviour:
   mouseHand: {x: 0, y: 0.055, z: -0.11}
   typing: {fileID: 7455488863206977773}
   steps: {fileID: 1483078456867728986}
+  thud: {fileID: 8300000, guid: 87525280e73934fa8a055c5403103679, type: 3}
   fingers:
   - {fileID: 3035832307715998656}
   - {fileID: 8934715278660069474}
