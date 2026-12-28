@@ -1,11 +1,9 @@
-# Ryan report
+# Ryan: HeadBob
 
-- BinShot.cs: counts paper balls that come to rest within 0.25 m of an object named "Bin".
-- Bins are found once at Start; no static state.
-- Watch(PaperBall) subscribes to the ball's Landed event; Check runs on landing.
-- Scored(int) fires on every landing: the running streak on a bin, 0 on a miss.
-- Connection: BossPaper must call BinShot.Watch(paper) after Instantiate, which is not yet wired (one line in BossPaper.cs).
-- Not sure: the ball is not moved into the bin, it stays where it landed within 0.25 m.
-- Not sure: a ball that hits a person and then drops to the floor counts as a miss if it lands outside a bin.
-- Not sure: Scored fires with 0 on each miss, so listeners that only want hits must ignore zeros.
+- `Assets/Scripts/Boss/HeadBob.cs` gives the boss's view a small step rhythm (at most 1 cm) while walking, and a 3 cm dip on landing after a jump.
+- Public bool `On` switches it. Nothing happens while seated or while a conversation partner is set.
+- Connection: put it on the camera object (the head with the Camera), so it finds `BossController` and its `CharacterController` in its parents.
+- It only changes the local position, in LateUpdate, and never the rotation.
+- Not sure: `BossController` lerps the head position in Update from the value it last saw, so the offset leaks in a little (about 2 mm at most). Fixing that needs a hook in BossController.
+- Not sure: the step and dip sizes and the rhythm (0.9 m per cycle) are guesses, to be checked in Unity.
 - Not compiled or tested.
