@@ -86,6 +86,7 @@ public static class Lighting
 
         var live = new GameObject("Shadow Lights").transform;
         live.SetParent(root, false);
+        live.gameObject.AddComponent<NearShadows>();
         foreach (var at in ShadowLights)
         {
             var spot = NewLight(live, "Shadow Light", LightType.Spot, new Color(1f, 0.98f, 0.95f), 5f, LightmapBakeType.Mixed);
@@ -220,12 +221,12 @@ public static class Lighting
             lightmapper = LightingSettings.Lightmapper.ProgressiveGPU,
             mixedBakeMode = MixedLightingMode.IndirectOnly,
             directionalityMode = LightmapsMode.CombinedDirectional,
-            lightmapResolution = 24f,
+            lightmapResolution = 18f,
             lightmapPadding = 4,
             lightmapMaxSize = 2048,
-            directSampleCount = 48,
-            indirectSampleCount = 384,
-            environmentSampleCount = 256,
+            directSampleCount = 32,
+            indirectSampleCount = 224,
+            environmentSampleCount = 128,
             maxBounces = 4,
             ao = true,
             aoMaxDistance = 0.25f,

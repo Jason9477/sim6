@@ -125,8 +125,8 @@ public static class Rooms
         Put("Sofa", 30.5f, 0, 15f, 90);
         Put("RoundTable", 29.15f, 0, 15f);
         SmallPlant(29.15f, 0.375f, 15.1f);
-        var screen = Put("WallScreen", 27.13f, 1.72f, 15f, 270);
-        screen.transform.localScale = Vector3.one * 1.25f;
+        var screen = Put("WallScreen", 27.13f, 1.85f, 15f, 270);
+        screen.transform.localScale = Vector3.one * 1.5f;
         screen.name = "Boss Wall Screen";
         Load("WallScreenCard", screen.transform).transform.localPosition = new Vector3(0, 0, -0.0215f);
         Put("Sideboard", 27.35f, 0, 15f, 270);
@@ -154,8 +154,8 @@ public static class Rooms
         Put("StoneBowl", 6f, 0.75f, 4.5f);
         SmallPlant(3.9f, 0.75f, 4.5f);
         SmallPlant(8.1f, 0.75f, 4.5f);
-        var screen = Put("WallScreen", 11.86f, 1.78f, 4.5f, 90);
-        screen.transform.localScale = Vector3.one * 1.6f;
+        var screen = Put("WallScreen", 11.86f, 1.98f, 4.5f, 90);
+        screen.transform.localScale = Vector3.one * 1.9f;
         screen.name = "Meeting Wall Screen";
         Load("WallScreenCard", screen.transform).transform.localPosition = new Vector3(0, 0, -0.0215f);
         Put("Sideboard", 11.67f, 0, 4.5f, 90);

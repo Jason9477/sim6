@@ -120,6 +120,41 @@ public static class Useful
         return seat;
     }
 
+    // The printer in the storage room, with a sheet inside that slides out.
+    public static void Print(Transform office)
+    {
+        var printer = Life.Find(office, "Printer");
+        Box(printer.gameObject, new Vector3(0, 0.5f, 0), new Vector3(0.62f, 1.1f, 0.62f), false);
+        var piece = new Piece("PrinterSheet");
+        piece.Box(Mats.Paper, Vector3.zero, new Vector3(0.21f, 0.002f, 0.297f), 0f);
+        var sheet = (GameObject)PrefabUtility.InstantiatePrefab(piece.Save(false, false), printer);
+        sheet.transform.SetLocalPositionAndRotation(new Vector3(0, 0.888f, 0.02f), Quaternion.identity);
+        GameObjectUtility.SetStaticEditorFlags(sheet, 0);
+        Wire.Set(printer.gameObject.AddComponent<Printer>(), ("title", "Printer"), ("sheet", sheet.transform), ("sheetOut", new Vector3(0, 0, -0.3f)),
+            ("hum", Life.Sound(printer.gameObject, "Printer", 0.5f, 8f)));
+    }
+
+    // A crumpled sheet, for the boss to throw.
+    public static void Paper(BossController boss, OfficeServer server, Transform eyes, LayerMask people, LayerMask blocks)
+    {
+        var mesh = Object.Instantiate(Shapes.Ball(PaperBall.Radius, 9));
+        var points = mesh.vertices;
+        for (var i = 0; i < points.Length; i++)
+        {
+            var p = points[i] * 1000f;
+            points[i] *= 0.72f + 0.5f * Mathf.PerlinNoise(p.x * 0.09f + p.y * 0.05f + 40f, p.z * 0.09f - p.y * 0.07f + 40f);
+        }
+        mesh.vertices = points;
+        mesh.RecalculateNormals();
+        var piece = new Piece("PaperBall");
+        piece.Add(mesh, Mats.Paper, Vector3.zero);
+        var ball = (GameObject)PrefabUtility.InstantiatePrefab(piece.Save(false, false), boss.transform);
+        GameObjectUtility.SetStaticEditorFlags(ball, 0);
+        ball.SetActive(false);
+        var part = Wire.Set(ball.AddComponent<PaperBall>(), ("people", people), ("blocks", blocks), ("sound", Life.Sound(ball, "PaperRustle", 0.5f, 8f)), ("bounce", Sounds.Load("PaperRustle")));
+        Wire.Set(eyes.gameObject.AddComponent<BossPaper>(), ("boss", boss), ("server", server), ("ball", part), ("people", people), ("blocks", blocks));
+    }
+
     public static CoffeeMachine Coffee(Transform office)
     {
         var machine = Life.Find(office, "CoffeeMachine");

@@ -49,7 +49,7 @@ public static class Hud
         var hint = Box(view, "Hint", rounded, Panel, new Vector2(0, 0), new Vector2(32, 28), new Vector2(0, 54));
         Row(hint, 22, 0);
         hint.gameObject.AddComponent<CanvasGroup>();
-        Label(hint, "WASD  Walk     Shift  Run     Space  Jump     F  Talk, open, use     E  Greet somebody     1 2 3  Hands, bat, handgun     Esc  Menu", 22, Muted);
+        Label(hint, "WASD  Walk     Shift  Run     Space  Jump     F  Talk, open, use     E  Greet somebody     1 2 3  Hands, bat, handgun     4  Throw paper     Esc  Menu", 22, Muted);
 
         var toast = Box(root, "Notice", rounded, new Color(0.36f, 0.2f, 0.03f, 0.95f), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(0, 60));
         Row(toast, 28, 0);
