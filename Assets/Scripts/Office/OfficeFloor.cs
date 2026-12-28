@@ -79,6 +79,8 @@ public class OfficeFloor : MonoBehaviour
         }
     }
 
+    public void Tell(string words) => Noticed?.Invoke(words);
+
     // True when nobody else stands there or is about to.
     public bool IsFree(Vector3 place, Worker me) =>
         Everyone.All(w => w == me || Flat(w.transform.position - place) > 0.6f && (w.Goal == null || Flat(w.Goal.Value - place) > 0.6f));

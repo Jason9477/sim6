@@ -452,6 +452,7 @@ public static class Cityscape
             b.Box(7, V(0,-.82f,.04f), V(.14f,.08f,.27f));
         }) };
         walkers.sidewalks = Ends(CityMap.Sidewalks(CityMap.Reach));
+        moving.AddComponent<StreetProps>();
         var poles = moving.AddComponent<TrafficLights>();
         poles.crossings = signals;
         poles.body = Signal(new Color(.09f, .1f, .11f), 0f);
