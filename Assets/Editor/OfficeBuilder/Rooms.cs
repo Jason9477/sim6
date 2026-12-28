@@ -259,11 +259,14 @@ public static class Rooms
     {
         room = Group(root, "Reception");
         Put("ReceptionDesk", 30.2f, 0, 4.5f, 90);
-        Put("OfficeChair", 28.85f, 0, 3.1f, 100);
+        var chair = Put("OfficeChair", 29.51f, 0, 3.55f, 90);
+        chair.name = "Reception Chair";
+        GameObjectUtility.SetStaticEditorFlags(chair, 0);
+        Put("Mouse", 29.94f, 0.745f, 3.2f, 90).name = "Reception Mouse";
         var monitor = Put("Monitor", 30.14f, 0.745f, 3.55f, 90);
         monitor.name = "Reception Monitor";
         Load("ScreenCard", monitor.transform).transform.localPosition = new Vector3(0, 0.36f, -0.0095f);
-        Put("Keyboard", 29.93f, 0.745f, 3.55f, 90);
+        Put("Keyboard", 29.93f, 0.745f, 3.55f, 90).name = "Reception Keyboard";
         SmallPlant(30.45f, 1.1f, 2.75f);
         var logo = Label("Agent Office", 27.105f, 2.35f, 4.5f, 270, 5.2f, new Color(0.16f, 0.16f, 0.17f));
         logo.name = "Logo";

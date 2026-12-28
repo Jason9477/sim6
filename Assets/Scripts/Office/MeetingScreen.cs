@@ -38,13 +38,15 @@ public class MeetingScreen : Usable
     bool revealing;
     readonly float[] reveal = new float[4];
 
+    bool OnScreen => floor.Meeting || floor.Presenting;
+
     public override string Detail => Pages[page];
 
-    public override string Prompt(BossController boss) => floor.Meeting ? "" : "Next page";
+    public override string Prompt(BossController boss) => OnScreen ? "" : "Next page";
 
     public override void Use(BossController boss)
     {
-        if (!floor.Meeting)
+        if (!OnScreen)
         {
             page = (page + 1) % Pages.Length;
         }
@@ -63,7 +65,7 @@ public class MeetingScreen : Usable
 
     void Update()
     {
-        var want = floor.Meeting ? MeetingScene : page;
+        var want = OnScreen ? MeetingScene : page;
         if (want != shown || clear < 1f)
         {
             Fade(want);
@@ -133,7 +135,7 @@ public class MeetingScreen : Usable
     void WriteMeeting()
     {
         SyncSlide();
-        Set(heading, layout == 2 ? "Update" : floor.Summary.Length > 0 ? "Summary" : floor.Brief.Count > 0 ? "So far" : "Meeting");
+        Set(heading, layout == 2 ? floor.Presenting ? "For you" : "Update" : floor.Summary.Length > 0 ? "Summary" : floor.Brief.Count > 0 ? "So far" : "Meeting");
         var total = floor.Turns;
         var done = floor.TurnsDone;
         Set(dots, total > 0 ? $"{done} of {total} have spoken" : "");

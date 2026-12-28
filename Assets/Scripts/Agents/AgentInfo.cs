@@ -22,6 +22,7 @@ public class AgentInfo
     public string detail = "";
     public string errand = "";    // what the body does while the work goes on, in the words of activity
     public string doing = "";     // while idle: what exactly, such as the video they watch
+    public string holds = "";     // page: a title | the text. present: a title | what they say | more
     public string thought = "";   // what they think and do not say
     public string mood = "";      // happy, annoyed, scared and so on
     public string gesture = "";   // goes with what they say

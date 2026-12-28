@@ -10,7 +10,7 @@ using Random = UnityEngine.Random;
 [RequireComponent(typeof(Animator), typeof(NavMeshAgent), typeof(BodyLanguage))]
 [RequireComponent(typeof(Fidgets))]
 [RequireComponent(typeof(Tumble))]
-public class Worker : MonoBehaviour, ISpeaker
+public partial class Worker : MonoBehaviour, ISpeaker
 {
     [Header("Sitting")]
     [SerializeField] float seatedDrop = 0.1f;
@@ -121,8 +121,8 @@ public class Worker : MonoBehaviour, ISpeaker
     public bool Urgent => Info.state == "waiting";
     public string Role => Info.role;
     public string SeatName => home != null ? home.Label : "Reception";
-    public bool IsSecretary => home == null;
-    public bool AtPost => post != null && Wanted() == "desk" && (transform.position - post.position).sqrMagnitude < 0.3f;
+    public bool IsSecretary => post != null && home == null;
+    public bool AtPost => post != null && Wanted() == "desk" && (transform.position - post.position).sqrMagnitude < 3f;
     public bool CanMeet => !leaving && meeting == null && home != null && Info.state != "arriving";
     public bool IsDown => tumble.Down || onFloor;
     public bool FollowsBoss => Info.where == "follow";
@@ -356,6 +356,14 @@ public class Worker : MonoBehaviour, ISpeaker
     void DropEverything()
     {
         walker.enabled = false;
+        Goal = null;
+        offering = showing = false;
+        pointGoal = 0f;
+        if (page != null)
+        {
+            Destroy(page.gameObject);
+            page = null;
+        }
         mug.gameObject.SetActive(false);
         typing.Pause();
         steps.Stop();
@@ -500,6 +508,9 @@ public class Worker : MonoBehaviour, ISpeaker
         {
             case "coffee":
             case "serve":
+            case "show":
+            case "page":
+            case "present":
             case "join":
             case "plants":
             case "window":
@@ -528,7 +539,7 @@ public class Worker : MonoBehaviour, ISpeaker
                     yield return GoHome();
                     yield break;
                 case "desk":
-                    yield return home != null ? SitAt(home, task) : StandAt(post, "Stand", task);
+                    yield return home != null ? SitAt(home, task) : MindReception();
                     break;
                 case "meeting":
                     yield return SitAt(meeting, task);
@@ -548,6 +559,15 @@ public class Worker : MonoBehaviour, ISpeaker
                     break;
                 case "serve":
                     yield return Serve();
+                    break;
+                case "show":
+                    yield return ShowWork();
+                    break;
+                case "page":
+                    yield return BringPage();
+                    break;
+                case "present":
+                    yield return Present();
                     break;
                 case "join":
                     yield return JoinBoss();
@@ -763,6 +783,10 @@ public class Worker : MonoBehaviour, ISpeaker
     // Whoever they are in a conversation with, if that person is close by.
     Vector3? Focus()
     {
+        if (showing)
+        {
+            return null;        // the screen comes first; they look up in between
+        }
         if (listening && boss != null || Info.partner == "boss" && BossDistance() < 2.6f || Time.time < answerUntil && BossDistance() < 3.6f)
         {
             return boss.position;
@@ -828,7 +852,7 @@ public class Worker : MonoBehaviour, ISpeaker
         for (var turn = 0; turn < 7; turn++)
         {
             var way = Quaternion.Euler(0f, (turn % 2 == 0 ? 1f : -1f) * ((turn + 1) / 2) * 45f, 0f) * from.normalized;
-            if (NavMesh.SamplePosition(feet + way * close, out var hit, 0.3f, NavMesh.AllAreas))
+            if (NavMesh.SamplePosition(feet + way * close, out var hit, 0.3f, NavMesh.AllAreas) && floor.IsFree(hit.position, this))
             {
                 place = hit.position;
                 return true;
@@ -1051,7 +1075,7 @@ public class Worker : MonoBehaviour, ISpeaker
         {
             yield break;
         }
-        yield return WalkTo(other.Beside(transform.position), () => Wanted() != task);
+        yield return WalkTo(other.Beside(this), () => Wanted() != task);
         if (Wanted() != task)
         {
             yield break;
@@ -1067,72 +1091,34 @@ public class Worker : MonoBehaviour, ISpeaker
     }
 
     // Where a visitor stands to talk with them.
-    Vector3 Beside(Vector3 from)
+    Vector3 Beside(Worker visitor)
     {
+        var from = visitor.transform.position;
         if (!IsSeated)
         {
-            return transform.position + (from - transform.position).normalized * 1.1f;
+            var way = Vector3.ProjectOnPlane(from - transform.position, Vector3.up).normalized * 1.1f;
+            for (var turn = 0; turn < 7; turn++)
+            {
+                var spot = transform.position + Quaternion.Euler(0f, (turn % 2 == 0 ? 1f : -1f) * ((turn + 1) / 2) * 45f, 0f) * way;
+                if (NavMesh.SamplePosition(spot, out var hit, 0.3f, NavMesh.AllAreas) && floor.IsFree(hit.position, visitor))
+                {
+                    return hit.position;
+                }
+            }
+            return transform.position + way;
         }
         var best = seat.ApproachPosition;
         var nearest = float.MaxValue;
         foreach (var side in new[] { -1f, 1f })
         {
             var place = seat.transform.TransformPoint(new Vector3(side * 1.05f, 0f, -1.05f));
-            if (NavMesh.SamplePosition(place, out var hit, 0.35f, NavMesh.AllAreas) && (hit.position - from).sqrMagnitude < nearest)
+            if (NavMesh.SamplePosition(place, out var hit, 0.35f, NavMesh.AllAreas) && (hit.position - from).sqrMagnitude < nearest && floor.IsFree(hit.position, visitor))
             {
                 nearest = (hit.position - from).sqrMagnitude;
                 best = hit.position;
             }
         }
         return best;
-    }
-
-    // Makes a coffee and puts it on the boss's desk.
-    IEnumerator Serve()
-    {
-        yield return GetUp();
-        if (served)
-        {
-            while (Wanted() == "serve")
-            {
-                StandStill(transform.rotation, "Stand");
-                yield return null;
-            }
-            yield break;
-        }
-        Func<bool> cancel = () => Wanted() != "serve";
-        if (!mug.gameObject.activeSelf)
-        {
-            yield return MakeCoffee(floor.FindSpot("coffee", transform.position), cancel);
-        }
-        var cup = floor.BossCup;
-        if (!cancel())
-        {
-            yield return WalkTo(cup.Stand.position, cancel);
-        }
-        for (var time = 0f; !cancel() && time < 0.5f; time += Time.deltaTime)
-        {
-            StandStill(cup.Stand.rotation, "Stand");
-            yield return null;
-        }
-        if (cancel())
-        {
-            yield break;
-        }
-        reachFor = cup.transform.position;
-        reachGoal = 1f;
-        yield return new WaitForSeconds(0.8f);
-        mug.gameObject.SetActive(false);
-        cup.Fill();
-        served = true;
-        reachGoal = 0f;
-        Say("Here's your coffee, boss.");
-        for (var time = 0f; time < 1.8f; time += Time.deltaTime)
-        {
-            Glance(boss.position);
-            yield return null;
-        }
-        floor.Server.Did(Info.id, "serve");
     }
 
     IEnumerator GoHome()
@@ -1159,6 +1145,7 @@ public class Worker : MonoBehaviour, ISpeaker
 
     IEnumerator WalkTo(Vector3 destination, Func<bool> cancel)
     {
+        Goal = destination;
         walker.enabled = true;
         walker.speed = usualPace * (mug.gameObject.activeSelf ? 0.8f : hurry ? 1.6f : 1f);     // not to spill it
         walker.Warp(transform.position);
@@ -1251,6 +1238,7 @@ public class Worker : MonoBehaviour, ISpeaker
         }
         walker.updateRotation = true;
         walker.enabled = false;
+        Goal = null;
         pace = 0f;
     }
 
@@ -1338,7 +1326,7 @@ public class Worker : MonoBehaviour, ISpeaker
             transform.position = Vector3.Lerp(stand, SeatedPosition(), t);
         });
         bow = 0f;
-        if (seat.IsDesk)
+        if (seat.IsDesk && seat.Screen != null)
         {
             seat.Screen.Show(Info);
         }
@@ -1437,6 +1425,7 @@ public class Worker : MonoBehaviour, ISpeaker
             case "video": Play("Rest", fade); return;
             case "delegating":
             case "tidy": Play("Look Around", fade); return;
+            case "show":
             case "ready": Play("Rest", fade); return;
             default: Play("Type", fade); return;
         }
@@ -1502,7 +1491,7 @@ public class Worker : MonoBehaviour, ISpeaker
         Ease(ref mouse, isReading ? 1f : 0f, 3f);
         Ease(ref lean, isTyping || isReading ? 1f : 0f, 2f);
         // A hand comes out to hold the mug or reach for something, except while drinking.
-        Ease(ref carry, reachGoal > 0f || mug.gameObject.activeSelf && pose != "Drink" ? 1f : 0f, 2.4f);
+        Ease(ref carry, reachGoal > 0f || page != null || mug.gameObject.activeSelf && pose != "Drink" ? 1f : 0f, 2.4f);
         Ease(ref reach, reachGoal, 1.8f);
         Sound(isTyping);
         WatchBoss();
@@ -1653,6 +1642,7 @@ public class Worker : MonoBehaviour, ISpeaker
         Limbs();
         Duck();
         body.Hands(animator);
+        PointPose();
         if (touch != null)
         {
             touch.PoseOther(palms, this);
@@ -1729,7 +1719,7 @@ public class Worker : MonoBehaviour, ISpeaker
     {
         var far = Mathf.SmoothStep(0f, 1f, reach);
         heldAt = Vector3.Lerp(transform.TransformPoint(mugAt), reachFor, far);
-        animator.bodyRotation = Quaternion.AngleAxis(20f * far * carry, transform.right) * animator.bodyRotation;
+        animator.bodyRotation = Quaternion.AngleAxis((offering ? 5f : 20f) * far * carry, transform.right) * animator.bodyRotation;
         Hand(AvatarIKGoal.RightHand, heldAt + transform.rotation * gripAt, transform.rotation * Quaternion.Euler(gripTurn), Mathf.SmoothStep(0f, 1f, carry));
         Hand(AvatarIKGoal.LeftHand, Vector3.zero, Quaternion.identity, 0f);
     }
@@ -1785,6 +1775,7 @@ public class Worker : MonoBehaviour, ISpeaker
         body.Bones();
         palms.Finish();
         PlaceCarriedLaptop();
+        PlacePage();
         if (mug.gameObject.activeSelf)
         {
             var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
