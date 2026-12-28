@@ -84,7 +84,7 @@ public class DayNight : MonoBehaviour
         RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.03f, 0.03f, 0.035f), new Color(0.34f, 0.33f, 0.31f), day);
         foreach (var probe in reflections)
         {
-            probe.intensity = Mathf.Lerp(0.62f, 1f, day);
+            probe.intensity = Mathf.Lerp(0.8f, 1f, day);
         }
         if (traffic != null)
         {

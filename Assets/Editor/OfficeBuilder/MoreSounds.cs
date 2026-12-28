@@ -18,7 +18,6 @@ public static class MoreSounds
         Land();
         Clap();
         City();
-        Birdsong();
         Night();
         Murmur("Murmur1", 41, 108f);
         Murmur("Murmur2", 42, 196f);
@@ -170,28 +169,6 @@ public static class MoreSounds
             }
         }
         Loop("City", sound);
-    }
-
-    // Four short songs with long rests. It is silent at both ends, so it loops by itself.
-    static void Birdsong()
-    {
-        var random = new System.Random(82);
-        float Some() => (float)random.NextDouble();
-        var sound = Empty(10f);
-        foreach (var (start, notes, pitch, loud) in new[] { (0.7f, 4, 3900f, 0.6f), (3.4f, 6, 4700f, 0.35f), (6.2f, 3, 3300f, 0.5f), (8.1f, 5, 4300f, 0.3f) })
-        {
-            var at = start;
-            for (var n = 0; n < notes; n++)
-            {
-                var seconds = 0.07f + 0.08f * Some();
-                var from = pitch * (0.9f + 0.25f * Some());
-                var to = from * (0.75f + 0.5f * Some());
-                Chirp(sound, at, seconds, from, to, loud);
-                Chirp(sound, at + 0.13f, seconds, from, to, loud * 0.12f);
-                at += seconds + 0.04f + 0.09f * Some();
-            }
-        }
-        Save("Birdsong", sound);
     }
 
     // The hum fits a whole number of waves into the loop, and the crickets keep their beat over the seam.
