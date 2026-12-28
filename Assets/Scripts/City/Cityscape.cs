@@ -460,6 +460,7 @@ public static class Cityscape
         poles.green = Signal(new Color(.05f, .9f, .35f), 5f);
         MakeAircraft(moving.transform, false);
         MakeAircraft(moving.transform, true);
+        moving.AddComponent<StreetProps>();
         moving.SetActive(true);
     }
 
