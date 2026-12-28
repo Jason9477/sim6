@@ -1,8 +1,8 @@
-# Jack: street props
+# Jack: CrosswalkWaits
 
-- `StreetProps.cs` puts litter bins, a post box, bicycle stands with three bicycles each, and a news stand on the pavement of the four streets round our block.
-- Everything stands 9 to 11.5 m from the middle of a street, and 12.7 m or more from a crossing (bins and posts at along 23 to 47 m, the kiosk at 14.5 m).
-- One mesh per kind, drawn each frame with `Graphics.RenderMeshInstanced`, with `OfficeMaterials.Lit()` and instancing on. Nothing is allocated per frame.
-- Connect it with one line in `Cityscape.Motion`, after the traffic lights: `moving.AddComponent<StreetProps>();`
-- Not compiled and not tested in Unity: I cannot run Unity here, so please test it before merging.
-- Not sure: the props only avoid the trees and lamps by spacing, not by a check; the bicycle wheels are solid boxes, not rings; and the bikes overlap the stand rail a little.
+- `Assets/Scripts/City/CrosswalkWaits.cs` puts a few still people on the pavement at the kerb of each crossing, about one in three per corner and way of crossing, at most 500.
+- They stand facing across the road they wait to cross, and turn their heads (yaw, up to 12 degrees) while the light is red for them. When it is green they look straight at the road.
+- Drawn with Graphics.RenderMeshInstanced: bodies and legs, like Pedestrians.cs. Uses Crossings.GreenLeft, middles and halves, CityView.Seen, CityMap.Ground and Kerb.
+- Connection: needs `crossings`, `material`, `bodies` and `legs` set by whoever builds the city, the same way as Pedestrians; nothing else is changed.
+- Not sure: they never walk off when the light turns green, they just look at the road; the kerb positions are estimated from halves, not checked against the sidewalk lines.
+- Not compiled or tested in Unity by me; the code only uses names I checked with grep.
