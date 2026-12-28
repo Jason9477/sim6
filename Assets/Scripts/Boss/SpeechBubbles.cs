@@ -1,0 +1,76 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+
+// Draws what employees say above their heads. Anyone waiting for the boss's
+// approval gets an amber tag that can be seen from anywhere in the office.
+public class SpeechBubbles : MonoBehaviour
+{
+    [SerializeField] OfficeFloor floor;
+    [SerializeField] BossController boss;
+    [SerializeField] SpeechBubble template;
+    [SerializeField] LayerMask walls;
+    [SerializeField] float hearing = 7.5f;
+
+    readonly Dictionary<ISpeaker, SpeechBubble> bubbles = new Dictionary<ISpeaker, SpeechBubble>();
+    readonly List<ISpeaker> gone = new List<ISpeaker>();
+    RectTransform area;
+
+    void Awake()
+    {
+        area = (RectTransform)transform;
+        template.gameObject.SetActive(false);
+    }
+
+    void LateUpdate()
+    {
+        var view = Camera.main;
+        if (view == null)
+        {
+            return;
+        }
+        gone.Clear();
+        foreach (var speaker in bubbles.Keys)
+        {
+            // They went home: Unity objects compare equal to null once destroyed.
+            if (speaker as Object == null)
+            {
+                gone.Add(speaker);
+            }
+        }
+        foreach (var speaker in gone)
+        {
+            Destroy(bubbles[speaker].gameObject);
+            bubbles.Remove(speaker);
+        }
+        foreach (var worker in floor.Everyone)
+        {
+            Draw(view, worker);
+        }
+    }
+
+    void Draw(Camera view, ISpeaker speaker)
+    {
+        if (!bubbles.TryGetValue(speaker, out var bubble))
+        {
+            bubble = Instantiate(template, transform);
+            bubble.gameObject.SetActive(true);
+            bubbles[speaker] = bubble;
+        }
+        var head = speaker.HeadPosition + Vector3.up * 0.3f;
+        var at = view.WorldToViewportPoint(head);
+        var distance = Vector3.Distance(view.transform.position, head);
+        var waiting = speaker.Urgent;
+        var heard = speaker.Line.Length > 0 && distance < hearing && !Physics.Linecast(view.transform.position, head, walls, QueryTriggerInteraction.Ignore);
+        var visible = at.z > 0.2f && !boss.Busy && (waiting || heard);
+
+        if (visible)
+        {
+            bubble.Write(speaker.Name, heard ? speaker.Line : "Needs your approval", waiting);
+            var size = area.rect.size;
+            bubble.Rect.anchoredPosition = new Vector2((at.x - 0.5f) * size.x, (at.y - 0.5f) * size.y);
+            bubble.Rect.localScale = Vector3.one * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(2f, hearing, distance));
+        }
+        bubble.Fade(visible);
+    }
+}

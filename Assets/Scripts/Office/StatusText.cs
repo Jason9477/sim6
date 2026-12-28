@@ -1,0 +1,71 @@
+// The words and colours used for an employee's state, on every screen.
+public static class StatusText
+{
+    public static string Words(AgentInfo info)
+    {
+        if (info.where.Length > 0 && (info.state == "idle" || info.state == "thinking"))
+        {
+            return info.where == "desk" ? "One-to-one with you" : "Waiting on your sofa";
+        }
+        switch (info.state)
+        {
+            case "waiting": return "Needs your approval";
+            case "error": return "Something went wrong";
+            case "thinking": return "Thinking";
+            case "arriving": return "Arriving";
+            case "leaving": return "Going home";
+        }
+        switch (info.activity)
+        {
+            case "typing": return "Editing a file";
+            case "reading": return "Reading a file";
+            case "searching": return "Searching files";
+            case "terminal": return "Running a command";
+            case "browsing": return "Searching the web";
+            case "delegating": return "Asking for help";
+            case "ready": return "Available";
+            case "chat": return "On the company chat";
+            case "serve": return "Making you a coffee";
+            case "visit": return "Off to see a coworker";
+            case "talk": return "Chatting with a coworker";
+            case "meeting": return "In a meeting";
+            case "browse": return "Browsing the web";
+            case "coffee": return "Having a coffee";
+            case "join": return "Having a coffee with you";
+            case "stretch": return "Stretching";
+            case "tidy": return "Tidying the desk";
+            case "plants": return "Watering the plants";
+            case "window": return "Enjoying the view";
+            default: return "Working";
+        }
+    }
+
+    // A coloured dot and the words, readable on any background.
+    public static string Marked(AgentInfo info) => $"<color={Hex(info.state)}>\u25CF</color>  {Words(info)}";
+
+    public static string Hex(string state)
+    {
+        switch (state)
+        {
+            case "waiting": return "#F0A83C";
+            case "error": return "#EE6A57";
+            case "thinking": return "#7FB2E5";
+            case "idle":
+            case "leaving": return "#9FB0BA";
+            default: return "#62C48A";
+        }
+    }
+
+    public static string Elapsed(AgentInfo info)
+    {
+        var now = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
+        var minutes = (int)(System.Math.Max(0, now - info.startedAt) / 60);
+        return minutes < 1 ? "under a minute" : minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
+    }
+
+    public static string Short(string words, int most)
+    {
+        words = words.Replace('\n', ' ');
+        return words.Length <= most ? words : words.Substring(0, most - 1) + "\u2026";
+    }
+}

@@ -1,0 +1,173 @@
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+using UnityEngine;
+
+// Everything the boss can ask of agent-office/server.py on this computer:
+// talking, quick questions, stopping, hiring, going home, and pictures of screens.
+public class OfficeServer : MonoBehaviour
+{
+    const string Offline = "The office server is not running. Start it with: python3 server.py";
+    const string Missing = "They have gone home. If they are still here, restart server.py to load its latest version.";
+
+    [Serializable]
+    class Request
+    {
+        public string id = "";
+        public string question = "";
+        public string text = "";
+        public string room = "";
+        public string where = "";
+        public string what = "";
+        public string[] ids = Array.Empty<string>();
+        public bool all;
+    }
+
+    [Serializable]
+    class History
+    {
+        public TalkLine[] lines = Array.Empty<TalkLine>();
+    }
+
+    [Serializable]
+    class Rooms
+    {
+        public ChatRoom[] rooms = Array.Empty<ChatRoom>();
+    }
+
+    [Serializable]
+    class Reply
+    {
+        public string say = "";
+    }
+
+    [SerializeField] int port = 8787;
+
+    HttpClient client;
+
+    public string FeedAddress => $"ws://127.0.0.1:{port}/ws?game";
+
+    void Awake()
+    {
+        client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}"), Timeout = TimeSpan.FromSeconds(20) };
+    }
+
+    void OnDestroy()
+    {
+        client.Dispose();
+    }
+
+    // question: doing, progress or stuck. Answered at once, without using Claude.
+    public Task<string> Ask(string id, string question) => Send("/ask", new Request { id = id, question = question });
+
+    // Says something to this employee's own Claude agent, which uses the boss's Claude
+    // plan. The answer comes through the feed. Returns what went wrong, or "".
+    public async Task<string> Talk(string id, string words)
+    {
+        var said = await Send("/talk", new Request { id = id, text = words });
+        return said == Offline || said == Missing ? said : "";
+    }
+
+    // Everything the boss and this employee said to each other so far.
+    public async Task<TalkLine[]> Conversation(string id)
+    {
+        try
+        {
+            using var response = await client.GetAsync("/talk?id=" + Uri.EscapeDataString(id));
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                return JsonUtility.FromJson<History>($"{{\"lines\":{await response.Content.ReadAsStringAsync()}}}").lines;
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException || e is ObjectDisposedException || e is ArgumentException)
+        {
+            // Offline: start with an empty conversation.
+        }
+        return Array.Empty<TalkLine>();
+    }
+
+    // Everything in the company chat that the boss can read, or null when offline.
+    public async Task<ChatRoom[]> Chats()
+    {
+        try
+        {
+            using var response = await client.GetAsync("/rooms");
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                return JsonUtility.FromJson<Rooms>($"{{\"rooms\":{await response.Content.ReadAsStringAsync()}}}").rooms;
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException || e is ObjectDisposedException || e is ArgumentException)
+        {
+            // Offline: the panel keeps what it has.
+        }
+        return null;
+    }
+
+    // Writes in the company chat. room: a room's id, or an employee's id. Returns what went wrong, or "".
+    public async Task<string> Write(string room, string words)
+    {
+        var said = await Send("/message", new Request { room = room, text = words });
+        return said == Offline || said == Missing ? said : "";
+    }
+
+    // Asks someone into the boss's office, where they wait on the sofa.
+    public Task<string> CallIn(string id) => Send("/call", new Request { id = id, where = "office" });
+
+    // Has them sit down right in front of the boss. Whoever sat there goes back to work.
+    public Task<string> CallOver(string id) => Send("/call", new Request { id = id, where = "desk" });
+
+    public Task<string> GoForCoffee(string id) => Send("/call", new Request { id = id, where = "coffee" });
+
+    public Task<string> SendBack(string id) => Send("/call", new Request { id = id });
+
+    // Tells the server that an employee has done or reached something: serve or visit.
+    public void Did(string id, string what) => _ = Send("/did", new Request { id = id, what = what });
+
+    // Who is at the meeting table. They report one by one. Nobody: the meeting is over.
+    public void Meeting(string[] ids) => _ = Send("/meeting", new Request { ids = ids });
+
+    public Task<string> Stop(string id) => Send("/stop", new Request { id = id });
+
+    public Task<string> Dismiss(string id) => Send("/dismiss", new Request { id = id });
+
+    public Task<string> DismissAll() => Send("/dismiss", new Request { all = true });
+
+    public Task<string> Hire() => Send("/hire", new Request());
+
+    // A JPEG of this employee's monitor, or null when there is none to show.
+    // first: the boss is looking at this one, so it goes before the screens in the background.
+    public async Task<byte[]> Picture(string id, bool first = false)
+    {
+        try
+        {
+            using var response = await client.GetAsync("/screen?id=" + Uri.EscapeDataString(id) + (first ? "&first=1" : ""));
+            return response.StatusCode == HttpStatusCode.OK ? await response.Content.ReadAsByteArrayAsync() : null;
+        }
+        catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException || e is ObjectDisposedException)
+        {
+            return null;
+        }
+    }
+
+    async Task<string> Send(string path, Request request)
+    {
+        try
+        {
+            using var body = new StringContent(JsonUtility.ToJson(request), Encoding.UTF8, "application/json");
+            using var response = await client.PostAsync(path, body);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return Missing;
+            }
+            var reply = JsonUtility.FromJson<Reply>(await response.Content.ReadAsStringAsync());
+            return reply != null ? reply.say : Offline;
+        }
+        catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException || e is ObjectDisposedException || e is ArgumentException)
+        {
+            return Offline;
+        }
+    }
+}
