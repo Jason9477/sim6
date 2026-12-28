@@ -7,7 +7,7 @@ using Random = UnityEngine.Random;
 // One employee, standing in for one subagent. Comes in by elevator, sits down, acts
 // out what the subagent is doing, runs errands, visits coworkers, and goes home when
 // dismissed. Whatever they are doing, they stop and face the boss for a conversation.
-[RequireComponent(typeof(Animator), typeof(NavMeshAgent))]
+[RequireComponent(typeof(Animator), typeof(NavMeshAgent), typeof(BodyLanguage))]
 public class Worker : MonoBehaviour, ISpeaker
 {
     [Header("Sitting")]
@@ -44,6 +44,7 @@ public class Worker : MonoBehaviour, ISpeaker
     static readonly int Speed = Animator.StringToHash("Speed");
 
     Animator animator;
+    BodyLanguage body;
     NavMeshAgent walker;
     Seat seat;          // where they sit now
     Seat home;          // their own place. The secretary has none, and stands at her post.
@@ -120,6 +121,7 @@ public class Worker : MonoBehaviour, ISpeaker
     {
         animator = GetComponent<Animator>();
         walker = GetComponent<NavMeshAgent>();
+        body = GetComponent<BodyLanguage>();
         walker.enabled = false;
         walker.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
         walker.avoidancePriority = Random.Range(35, 66);
@@ -1291,6 +1293,12 @@ public class Worker : MonoBehaviour, ISpeaker
 
     void OnAnimatorIK(int layer)
     {
+        Pose();
+        body.Hands(animator);
+    }
+
+    void Pose()
+    {
         animator.SetLookAtWeight(head, 0.08f, 0.85f, 0.7f, 0.55f);
         animator.SetLookAtPosition(lookPoint);
         if (seated <= 0f || seat == null)
@@ -1395,5 +1403,6 @@ public class Worker : MonoBehaviour, ISpeaker
             var stroke = Mathf.PerlinNoise(Time.time * 7f + seed, i * 1.7f);
             fingers[i].localRotation *= Quaternion.Euler(0f, 0f, -(8f + Mathf.Max(0f, stroke - 0.5f) * 60f) * hands * (1f - mouse * 0.6f));
         }
+        body.Bones();
     }
 }
