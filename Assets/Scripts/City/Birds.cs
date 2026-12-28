@@ -1,10 +1,12 @@
 using UnityEngine;
 
 // Small flocks that circle above the streets, flap for a while and glide, and pass the windows.
+// A flock that is out of view keeps its place but is not drawn.
 public class Birds : MonoBehaviour
 {
     const float Gravity = 9.8f;
     const float Shoulder = 0.05f;
+    const float Sight = 300f;
 
     struct Bird
     {
@@ -26,6 +28,7 @@ public class Birds : MonoBehaviour
     float[] lean;       // degrees, at every step
     float[] stride;     // metres in a step, for each loop
     float[] at;         // the step each flock has come to
+    Vector3[] middles;  // the middle of each loop
     Matrix4x4[] bodies;
     Matrix4x4[] lefts;
     Matrix4x4[] rights;
@@ -36,10 +39,15 @@ public class Birds : MonoBehaviour
         var flocks = ways.Length / steps;
         at = new float[flocks];
         stride = new float[flocks];
+        middles = new Vector3[flocks];
         for (var i = 0; i < flocks; i++)
         {
             at[i] = Random.Range(0f, steps);
             stride[i] = Vector3.Distance(ways[i * steps], ways[i * steps + 1]);
+            for (var k = 0; k < steps; k++)
+            {
+                middles[i] += ways[i * steps + k] / steps;
+            }
         }
 
         lean = new float[ways.Length];
@@ -79,16 +87,31 @@ public class Birds : MonoBehaviour
         {
             at[i] = Mathf.Repeat(at[i] + speed * Time.deltaTime / stride[i], steps);
         }
-        for (var i = 0; i < birds.Length; i++)
+        var camera = Camera.main;
+        var eye = camera != null ? camera.transform.position : Vector3.zero;
+        var forward = camera != null ? camera.transform.forward : Vector3.forward;
+        var shown = 0;
+        for (var flock = 0; flock < at.Length; flock++)
         {
-            Fly(i);
+            if (!CityView.Seen(middles[flock], eye, forward, Sight))
+            {
+                continue;
+            }
+            for (var j = 0; j < birdsInFlock; j++)
+            {
+                Fly(flock * birdsInFlock + j, shown++);
+            }
         }
-        Graphics.RenderMeshInstanced(look, body, 0, bodies);
-        Graphics.RenderMeshInstanced(look, leftWing, 0, lefts);
-        Graphics.RenderMeshInstanced(look, rightWing, 0, rights);
+        if (shown == 0)
+        {
+            return;
+        }
+        Graphics.RenderMeshInstanced(look, body, 0, bodies, shown);
+        Graphics.RenderMeshInstanced(look, leftWing, 0, lefts, shown);
+        Graphics.RenderMeshInstanced(look, rightWing, 0, rights, shown);
     }
 
-    void Fly(int i)
+    void Fly(int i, int slot)
     {
         ref var bird = ref birds[i];
         var along = Mathf.Repeat(at[bird.Flock] - bird.Behind / stride[bird.Flock], steps);
@@ -117,9 +140,9 @@ public class Birds : MonoBehaviour
         var size = Vector3.one * bird.Size;
         var shoulder = facing * new Vector3(Shoulder * bird.Size, 0f, 0f);
         var wing = 8f + 34f * beat;
-        bodies[i] = Matrix4x4.TRS(place, facing, size);
-        lefts[i] = Matrix4x4.TRS(place - shoulder, facing * Quaternion.AngleAxis(-wing, Vector3.forward), size);
-        rights[i] = Matrix4x4.TRS(place + shoulder, facing * Quaternion.AngleAxis(wing, Vector3.forward), size);
+        bodies[slot] = Matrix4x4.TRS(place, facing, size);
+        lefts[slot] = Matrix4x4.TRS(place - shoulder, facing * Quaternion.AngleAxis(-wing, Vector3.forward), size);
+        rights[slot] = Matrix4x4.TRS(place + shoulder, facing * Quaternion.AngleAxis(wing, Vector3.forward), size);
     }
 
     // The loops are closed: after the last step comes the first.

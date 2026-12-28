@@ -1,6 +1,7 @@
 using UnityEngine;
 
 // Very simple people, far below. They walk along the sidewalks, wait at the curb and cross when it is green.
+// Some walk in pairs, side by side. Everybody keeps walking; only the ones in view are sent to the GPU.
 public class Pedestrians : MonoBehaviour
 {
     const float Hip = 0.86f;
@@ -8,6 +9,8 @@ public class Pedestrians : MonoBehaviour
     const float Swing = 27f;        // degrees, each leg
     const float Ease = 1.6f;        // m/s2, slowing down for the curb
     const float Haze = 6f;          // metres in which they come and go at the ends of a sidewalk
+    const float Sight = 250f;       // metres from the camera in which people are drawn
+    const float PairChance = 0.3f;  // for every second person
 
     struct Line
     {
@@ -37,6 +40,7 @@ public class Pedestrians : MonoBehaviour
     Walker[] walkers;
     Matrix4x4[][] places;
     Matrix4x4[][] steps;
+    int[] bodyCount, legCount;
     RenderParams look;
 
     void Awake()
@@ -63,6 +67,8 @@ public class Pedestrians : MonoBehaviour
 
         places = Room(bodies.Length, 1);
         steps = Room(legs.Length, 2);
+        bodyCount = new int[bodies.Length];
+        legCount = new int[legs.Length];
         walkers = new Walker[people];
         var line = 0;
         var passed = 0f;
@@ -81,6 +87,16 @@ public class Pedestrians : MonoBehaviour
                 Aside = Random.Range(0.2f, width), Hold = Random.Range(0.3f, 2f), Size = Random.Range(0.93f, 1.07f)
             };
         }
+        // A partner walks at the same place, beside the one before, with the same pace and steps.
+        for (var i = 1; i < people; i += 2)
+        {
+            if (Random.value < PairChance)
+            {
+                walkers[i] = walkers[i - 1];
+                walkers[i].Aside -= 0.55f;
+                walkers[i].Size = Random.Range(0.93f, 1.07f);
+            }
+        }
     }
 
     // The matrices for each model, when the models are handed out one after the other.
@@ -97,21 +113,38 @@ public class Pedestrians : MonoBehaviour
     void Update()
     {
         var time = Mathf.Min(Time.deltaTime, 0.05f);
+        var camera = Camera.main;
+        var eye = camera != null ? camera.transform.position : Vector3.zero;
+        var forward = camera != null ? camera.transform.forward : Vector3.forward;
+        for (var i = 0; i < bodyCount.Length; i++)
+        {
+            bodyCount[i] = 0;
+        }
+        for (var i = 0; i < legCount.Length; i++)
+        {
+            legCount[i] = 0;
+        }
         for (var i = 0; i < walkers.Length; i++)
         {
-            Walk(i, time);
+            Walk(i, time, eye, forward);
         }
         for (var i = 0; i < bodies.Length; i++)
         {
-            Graphics.RenderMeshInstanced(look, bodies[i], 0, places[i]);
+            if (bodyCount[i] > 0)
+            {
+                Graphics.RenderMeshInstanced(look, bodies[i], 0, places[i], bodyCount[i]);
+            }
         }
         for (var i = 0; i < legs.Length; i++)
         {
-            Graphics.RenderMeshInstanced(look, legs[i], 0, steps[i]);
+            if (legCount[i] > 0)
+            {
+                Graphics.RenderMeshInstanced(look, legs[i], 0, steps[i], legCount[i]);
+            }
         }
     }
 
-    void Walk(int i, float time)
+    void Walk(int i, float time, Vector3 eye, Vector3 forward)
     {
         ref var walker = ref walkers[i];
         ref var line = ref lines[walker.Line];
@@ -141,15 +174,21 @@ public class Pedestrians : MonoBehaviour
         walker.Step = Mathf.Repeat(walker.Step + walker.Speed * time / Pace * Mathf.PI, Mathf.PI * 2f);
 
         var size = walker.Size * Mathf.SmoothStep(0f, 1f, Mathf.Min(walker.At, line.Length - walker.At) / Haze);
-        var scale = new Vector3(size, size, size);
         var at = line.From + line.Way * walker.At + line.Right * walker.Aside;
-        places[i % bodies.Length][i / bodies.Length] = Matrix4x4.TRS(at, line.Facing, scale);
+        if (size < 0.01f || !CityView.Seen(at, eye, forward, Sight))
+        {
+            return;
+        }
+        var scale = new Vector3(size, size, size);
+        var body = i % bodies.Length;
+        places[body][bodyCount[body]++] = Matrix4x4.TRS(at, line.Facing, scale);
 
         var swing = Mathf.Sin(walker.Step) * Swing * Mathf.Clamp01(walker.Speed / walker.Wish);
         var hip = at + Vector3.up * (Hip * size);
-        var pair = steps[i % legs.Length];
-        var first = i / legs.Length * 2;
-        pair[first] = Matrix4x4.TRS(hip - line.Right * (0.09f * size), line.Facing * Quaternion.AngleAxis(swing, Vector3.right), scale);
-        pair[first + 1] = Matrix4x4.TRS(hip + line.Right * (0.09f * size), line.Facing * Quaternion.AngleAxis(-swing, Vector3.right), scale);
+        var pair = i % legs.Length;
+        var first = legCount[pair];
+        steps[pair][first] = Matrix4x4.TRS(hip - line.Right * (0.09f * size), line.Facing * Quaternion.AngleAxis(swing, Vector3.right), scale);
+        steps[pair][first + 1] = Matrix4x4.TRS(hip + line.Right * (0.09f * size), line.Facing * Quaternion.AngleAxis(-swing, Vector3.right), scale);
+        legCount[pair] += 2;
     }
 }
