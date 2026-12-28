@@ -26,13 +26,13 @@ public static class Mats
         Directory.CreateDirectory(Folder);
         Directory.CreateDirectory(TextureFolder);
 
-        Wall = Lit("Wall", new Color(0.9f, 0.9f, 0.89f), 0.12f, 0f);
-        WallAccent = Lit("WallAccent", new Color(0.84f, 0.835f, 0.82f), 0.06f, 0f);
+        Wall = Lit("Wall", new Color(0.93f, 0.92f, 0.89f), 0.16f, 0f);
+        WallAccent = Lit("WallAccent", new Color(0.80f, 0.77f, 0.72f), 0.12f, 0f);
         Ceiling = Lit("Ceiling", new Color(0.93f, 0.93f, 0.925f), 0.06f, 0f);
         Carpet = Lit("Carpet", new Color(0.72f, 0.71f, 0.69f), 0.03f, 0f);
-        Oak = Scan("Oak", "grey_oak_veneer_01", new Color(1.12f, 1.04f, 0.94f), 1.5f, 0.4f, 0.45f);
+        Oak = Scan("Oak", "grey_oak_veneer_01", new Color(1.14f, 1.04f, 0.91f), 1.5f, 0.4f, 0.45f);
         OakFloor = Lit("OakFloor", new Color(1f, 0.95f, 0.88f), 0.5f, 0f, Planks(), 3f);
-        Stone = Lit("Stone", new Color(0.88f, 0.875f, 0.86f), 0.78f, 0f);
+        Stone = Lit("Stone", new Color(0.90f, 0.87f, 0.82f), 0.72f, 0f);
         Marble = Lit("Marble", Color.white, 0.86f, 0f, MarbleSlab(), 3f);
         Terrazzo = Lit("Terrazzo", Color.white, 0.76f, 0f, TerrazzoTile(), 3f);
         Skirting = Lit("Skirting", new Color(0.7f, 0.7f, 0.69f), 0.4f, 0f);
@@ -52,7 +52,7 @@ public static class Mats
         Strap.SetFloat("_EnvironmentReflections", 0f);
         Strap.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
         Black = Lit("Black", new Color(0.025f, 0.025f, 0.028f), 0.55f, 0f);
-        Leather = Lit("Leather", new Color(0.86f, 0.84f, 0.8f), 0.42f, 0f);
+        Leather = Lit("Leather", new Color(0.78f, 0.72f, 0.63f), 0.38f, 0f);
         Normal(Leather, "brown_leather", 0.5f, 0.35f);
         Fabric = Lit("Fabric", new Color(0.74f, 0.73f, 0.7f), 0.05f, 0f);
         Wool = Lit("Wool", new Color(0.78f, 0.76f, 0.72f), 0.03f, 0f);

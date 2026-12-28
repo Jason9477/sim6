@@ -143,6 +143,14 @@ public static class Building
                 Along(piece, material, alongX, left, right, bottom, top, Mathf.Min(face, face + side * 0.02f), Mathf.Max(face, face + side * 0.02f));
             }
         });
+        // A recessed metal skirting and a fine upper reveal finish the oak panels.
+        if (name == "Oak Boss" || name == "Oak Reception")
+        {
+            var low = Mathf.Min(face + side * 0.021f, face + side * 0.026f);
+            var high = Mathf.Max(face + side * 0.021f, face + side * 0.026f);
+            Along(piece, Aluminium, alongX, from, to, 0.025f, 0.065f, low, high);
+            Along(piece, Charcoal, alongX, from, to, Height - 0.045f, Height - 0.032f, low, high);
+        }
         Place(piece, name);
     }
 

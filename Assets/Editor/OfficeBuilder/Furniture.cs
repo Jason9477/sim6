@@ -229,12 +229,14 @@ public static class Furniture
         new Piece("WallScreenCard").Add(Shapes.Card(1.905f, 1.072f), ScreenOff, Vector3.zero).Save(false, false);
     }
 
-    static void BossOffice()
+    public static void BossOffice()
     {
         var desk = new Piece("BossDesk");
-        desk.Add(Shapes.Box(V(2.6f, 0.05f, 1.05f), 0.012f, 3), White, V(0, 0.745f, 0));
+        desk.Add(Shapes.Box(V(2.6f, 0.05f, 1.05f), 0.012f, 3), Oak, V(0, 0.745f, 0));
+        desk.Box(Aluminium, V(0, 0.714f, 0), V(2.52f, 0.012f, 1.00f), 0.004f);
         desk.Box(Oak, V(-1.18f, 0.36f, 0), V(0.05f, 0.72f, 0.95f), 0.006f);
         desk.Box(Oak, V(0, 0.42f, 0.42f), V(2.32f, 0.58f, 0.025f), 0.004f);
+        desk.Box(Charcoal, V(0.94f, 0.015f, 0), V(0.48f, 0.03f, 0.88f), 0.008f);
         desk.Box(Oak, V(0.94f, 0.36f, 0), V(0.52f, 0.72f, 0.95f), 0.006f);
         for (var i = 0; i < 3; i++)
         {
