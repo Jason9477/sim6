@@ -31,6 +31,8 @@ public class OfficeFloor : MonoBehaviour
 
     [Header("Meeting")]
     [SerializeField] Transform meetingTable;
+    [SerializeField] Transform meetingScreen;
+    [SerializeField] Transform hostSpot;
     [SerializeField] float patience = 45f;
 
     readonly Dictionary<string, Worker> employees = new Dictionary<string, Worker>();
@@ -47,7 +49,22 @@ public class OfficeFloor : MonoBehaviour
     public CupPlace BossCup => bossCup;
     public int WithoutSeat => standby.Count;
     public bool Connected => feed.Connected;
+
+    // The meeting: who is speaking, what they show, and how far it is.
     public bool Meeting { get; private set; }
+    public Worker Speaker { get; private set; }
+    public string Slide { get; private set; } = "";         // lines: a title, then the points
+    public string Summary { get; private set; } = "";       // lines: the whole meeting in a few points
+    public IReadOnlyDictionary<string, string> Brief => brief;  // by name: what each of them had to say, in one line
+    readonly Dictionary<string, string> brief = new Dictionary<string, string>();
+    public string Actions { get; private set; } = "";       // lines: who does what next
+    public string[] Agenda { get; private set; } = Array.Empty<string>();   // names, in order
+    public int Turns => Agenda.Length;
+    public int TurnsDone { get; private set; }
+    public Transform HostSpot => hostSpot;
+    public Vector3 ScreenPoint => meetingScreen.position;
+    public event Action<string, string> MeetingHeard;       // name, words
+
     public event Action<Worker> NeedsBoss;
 
     // The boss and an employee talked. True when it was the boss who spoke.
@@ -65,7 +82,6 @@ public class OfficeFloor : MonoBehaviour
 
     void Start()
     {
-        gameObject.AddComponent<OfficeRoster>().Initialize(this);
         gameObject.AddComponent<OfficeSocial>().Initialize(this);
         foreach (var item in transform.root.GetComponentsInChildren<Transform>(true))
         {
@@ -83,230 +99,116 @@ public class OfficeFloor : MonoBehaviour
     }
 
     BossController boss;
-    float nextEncounterScan;
-    float nextEncounter;
+    float nextLook;
+    float nextGreeting;
     readonly Dictionary<string, float> greetedAt = new Dictionary<string, float>();
-    readonly HashSet<string> nearby = new HashSet<string>();
-    readonly HashSet<string> seenNearby = new HashSet<string>();
+    readonly HashSet<string> close = new HashSet<string>();
+    readonly HashSet<string> ready = new HashSet<string>();
 
-    // A passing hello happens once per approach, with time between greetings.
+    // People notice the boss, the way people do: a nod from further away, and a few words of
+    // their own when the boss comes up to them. Their agent decides what those words are.
     void Update()
     {
-        if (boss == null) boss = FindFirstObjectByType<BossController>();
-        if (Meeting && boss != null && !boss.Busy && UnityEngine.InputSystem.Keyboard.current != null
-            && UnityEngine.InputSystem.Keyboard.current.tKey.wasPressedThisFrame)
-        {
-            boss.SetMeetingTyping(true);
-            focusMeetingInput = true;
-        }
-        if (!Meeting && boss != null && boss.MeetingTyping) CloseMeetingInput();
-        if (!Connected || Meeting || Time.time < nextEncounterScan || Camera.main == null)
-        {
-            return;
-        }
-        nextEncounterScan = Time.time + 0.5f;
         if (boss == null)
         {
             boss = FindFirstObjectByType<BossController>();
+            return;
         }
+        if (!Connected || Meeting || Time.time < nextLook)
+        {
+            return;
+        }
+        nextLook = Time.time + 0.4f;
         var view = Camera.main.transform;
-        seenNearby.Clear();
         Worker closest = null;
-        var distance = 3.2f;
+        var nearest = 3f;
         foreach (var worker in Everyone)
         {
-            if (worker == null || worker == secretary || worker.Info == null)
-            {
-                continue;
-            }
+            var id = worker.Info.id;
             var toward = worker.HeadPosition - view.position;
             var range = toward.magnitude;
-            if (range > 4.5f)
+            if (range > 6.5f)
+            {
+                close.Remove(id);
+                ready.Remove(id);
+                continue;
+            }
+            if (close.Contains(id) || boss.Busy || worker.Info.talking || worker.IsDown || worker.Info.where.Length > 0 || worker.Info.partner.Length > 0
+                || Vector3.Dot(view.forward, toward.normalized) < 0.35f || Hidden(view.position, worker))
             {
                 continue;
             }
-            seenNearby.Add(worker.Info.id);
-            if (nearby.Contains(worker.Info.id) || range > distance || Vector3.Dot(view.forward, toward.normalized) < 0.15f
-                || worker.Line.Length > 0 || worker.InMeeting || worker.Info.where.Length > 0
-                || worker.Info.state == "waiting" || worker.Info.state == "arriving" || worker.Info.state == "leaving")
+            var recently = greetedAt.TryGetValue(id, out var last) && Time.time < last + 150f;
+            if (!ready.Contains(id))
             {
-                continue;
+                ready.Add(id);
+                if (recently)
+                {
+                    worker.Glance(view.position, 1.6f);
+                    worker.Express("nod");
+                }
+                else if (range < 5f)
+                {
+                    server.Meet(id, true);
+                }
             }
-            if (greetedAt.TryGetValue(worker.Info.id, out var last) && Time.time < last + 120f)
+            if (!recently && range < nearest)
             {
-                continue;
+                closest = worker;
+                nearest = range;
             }
-            if (Physics.Linecast(view.position, worker.HeadPosition, out var hit, ~0, QueryTriggerInteraction.Ignore)
-                && !hit.transform.IsChildOf(worker.transform))
-            {
-                continue;
-            }
-            closest = worker;
-            distance = range;
         }
-        nearby.IntersectWith(seenNearby);
-        if (closest != null && Time.time >= nextEncounter && boss != null && !boss.Busy)
+        if (closest != null && Time.time > nextGreeting)
         {
-            nearby.Add(closest.Info.id);
+            close.Add(closest.Info.id);
             greetedAt[closest.Info.id] = Time.time;
-            nextEncounter = Time.time + 45f;
-            closest.Glance(view.position, 3f);
-            closest.Say(PassingTalk(closest.Info));
+            nextGreeting = Time.time + 12f;
+            closest.Glance(view.position, 4f);
+            server.Meet(closest.Info.id, false);
         }
     }
 
-    // These lines are local game dialogue. No server or model is needed.
-    static readonly Dictionary<string, string[]> PassingLines = new Dictionary<string, string[]>
-    {
-        { "Jay", new[] { "Hey boss, how's it going?", "Morning! Looking busy already.", "Hey, what's good?" } },
-        { "Tina", new[] { "Hey boss, everything okay?", "Hi! How's your day going?", "Morning, boss." } },
-        { "Ryan", new[] { "Hey boss. Had your coffee yet?", "How's your day been?", "Good to see you, boss." } },
-        { "Jack", new[] { "Hey boss.", "Long day already, huh?", "How's it going?" } },
-        { "Kai", new[] { "Hey boss! How's it going?", "Looking good today!", "Hey! How's your day?" } },
-        { "Ken", new[] { "Hey boss.", "Morning.", "All good, boss?" } },
-        { "Amy", new[] { "Oh, hey boss!", "Hi! How's your day?", "Hey, good to see you." } },
-        { "Claire", new[] { "Hey boss. How's it going?", "Hi, boss.", "Good to see you." } },
-        { "Chloe", new[] { "Hey boss!", "How's your day going?", "Hi, boss. All good?" } },
-        { "Emma", new[] { "Hey boss! How are you?", "Hi, good to see you!", "Morning, boss!" } },
-        { "Mia", new[] { "Hey boss, what's up?", "Hi! Surviving the day?", "Hey, boss!" } },
-        { "Sophie", new[] { "Hello, boss. How's your day?", "Hi, boss.", "Good to see you." } }
-    };
+    // The boss has just talked with them, so there is no need to say hello again.
+    public void Met(Worker worker) => greetedAt[worker.Info.id] = Time.time;
 
-    readonly Dictionary<string, int> lastLine = new Dictionary<string, int>();
-
-    string PassingTalk(AgentInfo person)
+    static bool Hidden(Vector3 from, Worker worker)
     {
-        if (person.state == "working" || person.state == "thinking")
+        return Physics.Linecast(from, worker.HeadPosition, out var hit, ~0, QueryTriggerInteraction.Ignore)
+            && !hit.transform.IsChildOf(worker.transform) && hit.collider.GetComponentInParent<BossController>() == null;
+    }
+
+    // The boss attacks somebody: their agent reacts, and so does whoever saw it.
+    public void Attacked(Worker victim, string with)
+    {
+        greetedAt[victim.Info.id] = Time.time;
+        var saw = Everyone.Where(w => w != victim && !w.IsDown && (w.HeadPosition - victim.HeadPosition).sqrMagnitude < 81f
+            && !Physics.Linecast(w.HeadPosition, victim.HeadPosition, 1, QueryTriggerInteraction.Ignore))
+            .OrderBy(w => (w.HeadPosition - victim.HeadPosition).sqrMagnitude).ToArray();
+        if (with == "bat" || with == "gun" || with == "miss")
         {
-            return person.name == "Ken" || person.name == "Jack" ? "Hey boss." : "Hey boss, working on this.";
-        }
-        if (!PassingLines.TryGetValue(person.name, out var lines))
-        {
-            lines = new[] { "Hey boss.", "How's it going?", "Good to see you." };
-        }
-        var hour = System.DateTime.Now.Hour;
-        var previous = lastLine.TryGetValue(person.id, out var last) ? last : -1;
-        var choices = new List<int>();
-        for (var i = 0; i < lines.Length; i++)
-        {
-            if (i != previous && (hour < 12 || !lines[i].StartsWith("Morning")))
+            foreach (var witness in saw)
             {
-                choices.Add(i);
+                witness.Startle(victim.HeadPosition);
             }
         }
-        if (choices.Count == 0)
+        server.Hit(victim.Info.id, with, saw.Select(w => w.Info.id).ToArray());
+    }
+
+    // They leave whatever they were using.
+    public void Forget(Worker worker)
+    {
+        foreach (var spot in spots)
         {
-            return "Hey boss.";
-        }
-        var index = choices[UnityEngine.Random.Range(0, choices.Count)];
-        lastLine[person.id] = index;
-        return lines[index];
-    }
-
-    readonly List<string> meetingLines = new List<string>();
-    public IReadOnlyList<string> MeetingLines => meetingLines;
-    public string MeetingSpeaker { get; private set; } = "";
-
-    void RecordMeetingPost(AgentMessage message)
-    {
-        if (!Meeting) return;
-        meetingLines.Add("Chat · " + message.sender + ": " + message.say);
-        if (meetingLines.Count > 12) meetingLines.RemoveAt(0);
-    }
-
-    void RecordMeetingLine(AgentMessage message)
-    {
-        if (!Meeting || message.@event != "meeting" || message.agents.Length == 0)
-        {
-            return;
-        }
-        MeetingSpeaker = message.agents[0].id;
-        var person = Find(message.agents[0].id);
-        var name = person != null ? person.Info.name : message.agents[0].name;
-        meetingLines.Add(name + ": " + message.say);
-        if (meetingLines.Count > 12) meetingLines.RemoveAt(0);
-    }
-
-    bool focusMeetingInput;
-    string meetingInput = "";
-    bool sendingMeeting;
-    GUIStyle meetingText;
-
-    void CloseMeetingInput()
-    {
-        if (boss != null) boss.SetMeetingTyping(false);
-        meetingInput = "";
-        focusMeetingInput = false;
-    }
-
-    async void SendMeetingInput()
-    {
-        var text = meetingInput.Trim();
-        if (text.Length == 0 || sendingMeeting) return;
-        sendingMeeting = true;
-        var result = await server.MeetingSay(text);
-        sendingMeeting = false;
-        if (this == null) return;
-        if (result.Length == 0) CloseMeetingInput();
-        else Noticed?.Invoke(result);
-    }
-    void OnGUI()
-    {
-        if (!Meeting) return;
-        meetingText ??= new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Screen.height / 55f), wordWrap = true };
-        var width = Mathf.Min(Screen.width * 0.46f, 680f);
-        var height = Mathf.Min(Screen.height * 0.25f, 260f);
-        var box = new Rect(20f, Screen.height - height - 24f, width, height);
-        GUI.Box(box, "");
-        GUI.Label(new Rect(box.x + 12, box.y + 8, width - 135, 28), "MEETING  •  Live conversation", meetingText);
-        if (GUI.Button(new Rect(box.xMax - 120, box.y + 6, 110, 28), "Dismiss"))
-        {
-            CloseMeetingInput();
-            EndMeeting();
-            return;
-        }
-        var lines = meetingLines.Count == 0 ? "Waiting for the first update…" :
-            string.Join("\n", meetingLines.Skip(Mathf.Max(0, meetingLines.Count - 3)));
-        GUI.Label(new Rect(box.x + 12, box.y + 38, width - 24, height - 82), lines, meetingText);
-        if (boss != null && boss.MeetingTyping)
-        {
-            GUI.SetNextControlName("MeetingInput");
-            meetingInput = GUI.TextField(new Rect(box.x + 12, box.yMax - 38, width - 100, 28), meetingInput, 500);
-            if (focusMeetingInput)
+            if (spot.Occupant == worker)
             {
-                GUI.FocusControl("MeetingInput");
-                focusMeetingInput = false;
+                spot.Occupant = null;
             }
-            var e = Event.current;
-            if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter))
-            {
-                e.Use();
-                SendMeetingInput();
-            }
-            else if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape)
-            {
-                e.Use();
-                CloseMeetingInput();
-            }
-            if (GUI.Button(new Rect(box.xMax - 78, box.yMax - 38, 66, 28), "Send")) SendMeetingInput();
         }
-        else GUI.Label(new Rect(box.x + 12, box.yMax - 32, width - 24, 26), "Press T to speak", meetingText);
+        coffeeMachine.Release(worker);
     }
 
-    void OnEnable()
-    {
-        feed.MessageReceived += OnMessage;
-        Spoken += RecordMeetingLine;
-        Posted += RecordMeetingPost;
-    }
-
-    void OnDisable()
-    {
-        if (boss != null && boss.MeetingTyping) CloseMeetingInput();
-        feed.MessageReceived -= OnMessage;
-        Spoken -= RecordMeetingLine;
-        Posted -= RecordMeetingPost;
-    }
+    void OnEnable() => feed.MessageReceived += OnMessage;
+    void OnDisable() => feed.MessageReceived -= OnMessage;
 
     // Anyone in the office by id, or null.
     public Worker Find(string id)
@@ -386,27 +288,51 @@ public class OfficeFloor : MonoBehaviour
             case "chat":
                 Spoken?.Invoke(message);
                 var speaker = message.agents.Length > 0 ? Find(message.agents[0].id) : null;
-                if (speaker != null)
+                if (speaker == null)
                 {
-                    if (message.@event == "boss" || message.to == "boss")
-                    {
-                        speaker.Greet();
-                        if (message.@event != "boss")
-                        {
-                            speaker.TalkTo(null, StatusText.Short(message.say, 220));
-                        }
-                        Talked?.Invoke(speaker, message.@event == "boss", message.say);
-                        break;
-                    }
-                    speaker.TalkTo(Find(message.to), message.say);
-                    if (message.@event == "meeting")
-                    {
-                        foreach (var worker in workers.Where(w => w.InMeeting && w != speaker))
-                        {
-                            worker.Glance(speaker.HeadPosition, 6f);
-                        }
-                    }
+                    break;
                 }
+                if (message.@event == "boss")
+                {
+                    speaker.Greet();
+                    Talked?.Invoke(speaker, true, message.say);
+                    break;
+                }
+                speaker.Apply(message.agents[0]);
+                speaker.Express(message.agents[0].gesture);
+                switch (message.@event)
+                {
+                    case "ouch":
+                    case "aside":
+                        speaker.Say(message.say);
+                        break;
+                    case "meeting":
+                        Speaker = speaker;
+                        speaker.Say(message.say);
+                        MeetingHeard?.Invoke(speaker.Name, message.say);
+                        break;
+                    default:
+                        if (message.to == "boss")
+                        {
+                            speaker.Chat(message.say);
+                        }
+                        else
+                        {
+                            speaker.TalkTo(Find(message.to), message.say);
+                        }
+                        break;
+                }
+                if (message.to == "boss")
+                {
+                    Met(speaker);
+                    Talked?.Invoke(speaker, false, message.say);
+                }
+                break;
+            case "clock":
+                OfficeTime.Set(message.minutes, message.rate);
+                break;
+            case "notice":
+                Noticed?.Invoke(message.say);
                 break;
             case "translated":
                 Translated?.Invoke(message.agents.Length > 0 ? Find(message.agents[0].id) : null, message.@event == "boss", message.say);
@@ -417,14 +343,24 @@ public class OfficeFloor : MonoBehaviour
             case "meeting":
                 switch (message.@event)
                 {
-                    case "call": CallMeeting(); break;
+                    case "call": CallMeeting(string.IsNullOrEmpty(message.say) ? null : message.say.Split('\n')); break;
+                    case "leave" when message.agents.Length > 0: Find(message.agents[0].id)?.EndMeeting(); break;
                     case "end": EndMeeting(); break;
-                    case "reported": Noticed?.Invoke(message.say); break;
-                    case "boss_said":
-                        meetingLines.Add("Boss: " + message.say);
-                        if (meetingLines.Count > 12) meetingLines.RemoveAt(0);
-                        MeetingSpeaker = "";
+                    case "agenda": Agenda = message.say.Split('\n'); break;
+                    case "turn":
+                        Speaker = message.agents.Length > 0 ? Find(message.agents[0].id) : null;
+                        TurnsDone = int.TryParse(message.say, out var turn) ? turn - 1 : TurnsDone;
+                        Slide = "";
                         break;
+                    case "slide": Slide = message.say; break;
+                    case "brief" when message.agents.Length > 0: brief[message.agents[0].name] = message.say; break;
+                    case "summary": Summary = message.say; break;
+                    case "minutes":
+                        Slide = "";
+                        TurnsDone = Turns;
+                        Actions = message.say;
+                        break;
+                    case "boss_said": MeetingHeard?.Invoke("You", message.say); break;
                 }
                 break;
         }
@@ -452,14 +388,15 @@ public class OfficeFloor : MonoBehaviour
         }
     }
 
-    // Everyone who is free comes to the meeting table. Returns how many.
-    public int CallMeeting()
+    // Everyone in the office comes to the meeting table, and work waits. Returns how many.
+    // Everybody, or only these people.
+    public int CallMeeting(string[] only = null)
     {
         var called = 0;
         foreach (var worker in workers)
         {
             var chair = seats.FirstOrDefault(s => !s.IsDesk && s.Occupant == null);
-            if (chair != null && worker.CanMeet)
+            if (chair != null && worker.CanMeet && (only == null || only.Contains(worker.Info.id)))
             {
                 worker.Meet(chair);
                 called++;
@@ -467,8 +404,11 @@ public class OfficeFloor : MonoBehaviour
         }
         if (called > 0)
         {
-            meetingLines.Clear();
-            MeetingSpeaker = "";
+            Speaker = null;
+            Slide = Actions = Summary = "";
+            brief.Clear();
+            Agenda = Array.Empty<string>();
+            TurnsDone = 0;
             Meeting = true;
             StopAllCoroutines();
             StartCoroutine(HoldMeeting());
@@ -480,7 +420,7 @@ public class OfficeFloor : MonoBehaviour
     IEnumerator HoldMeeting()
     {
         var latest = Time.time + patience;
-        while (Time.time < latest && workers.Any(w => w.InMeeting && !w.AtMeeting))
+        while (Time.time < latest && workers.Any(w => w.InMeeting && !w.AtMeeting) || AtTheTable < 2 && Time.time < latest + 30f)
         {
             yield return null;
         }
@@ -497,6 +437,8 @@ public class OfficeFloor : MonoBehaviour
         server.Meeting(workers.Where(w => w.InMeeting).Select(w => w.Info.id).ToArray());
     }
 
+    public int AtTheTable => workers.Count(w => w.AtMeeting);
+
     bool InRoom(Vector3 point)
     {
         var to = meetingTable.InverseTransformPoint(point);
@@ -511,6 +453,7 @@ public class OfficeFloor : MonoBehaviour
             server.Meeting(Array.Empty<string>());
         }
         Meeting = false;
+        Speaker = null;
         foreach (var worker in workers)
         {
             worker.EndMeeting();

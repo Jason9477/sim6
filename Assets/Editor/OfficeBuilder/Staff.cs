@@ -132,13 +132,12 @@ public static class Staff
         var typing = Sound(person, "Typing", 0.35f, 6f);
         var steps = Sound(person, "Walking", 0.3f, 8f);
         var fingers = bones.Where(b => b.name.Contains(" Finger") && b.name.Length == "Bip01 L Finger1".Length && !b.name.EndsWith("Finger0")).ToArray();
-        Wire.Set(person.AddComponent<Worker>(), ("typing", typing), ("steps", steps), ("fingers", fingers),
+        Wire.Set(person.AddComponent<Worker>(), ("typing", typing), ("steps", steps), ("thud", Sounds.Load("BodyFall")), ("fingers", fingers),
             ("face", face), ("badge", NameCard(person, name, bones)), ("mug", Mug(person)), ("gripFingers", Grip(bones)),
             ("seatedDrop", name.Contains("Female") ? 0.035f : 0.1f), ("typingLean", name.Contains("Female") ? -9f : 14f));
 
         if (name == SecretaryLook)
         {
-            person.AddComponent<Receptionist>();
             name = "Secretary";
         }
         PrefabUtility.SaveAsPrefabAsset(person, $"{Folder}/{name}.prefab");

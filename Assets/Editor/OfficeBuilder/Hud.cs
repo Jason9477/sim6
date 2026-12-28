@@ -16,7 +16,7 @@ public static class Hud
     static readonly Color Chosen = new Color(0.83f, 0.91f, 1f, 1f);
     static readonly Color Well = new Color(0f, 0f, 0f, 0.03f);
 
-    public static void Build(Transform parent, BossController boss, OfficeFloor floor, OfficeServer server, OfficeComputer computer, LayerMask walls)
+    public static void Build(Transform parent, BossController boss, OfficeFloor floor, OfficeServer server, OfficeComputer computer, BossTouch touch, LayerMask walls)
     {
         var rounded = OfficeArt.Rounded();
         var canvas = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -49,13 +49,15 @@ public static class Hud
         var hint = Box(view, "Hint", rounded, Panel, new Vector2(0, 0), new Vector2(32, 28), new Vector2(0, 54));
         Row(hint, 22, 0);
         hint.gameObject.AddComponent<CanvasGroup>();
-        Label(hint, "WASD  Walk      Shift  Run      F  Open, talk, use      Right click  Zoom      Esc  Menu", 22, Muted);
+        Label(hint, "WASD  Walk     Shift  Run     Space  Jump     F  Talk, open, use     E  Greet somebody     1 2 3  Hands, bat, handgun     Esc  Menu", 22, Muted);
 
         var toast = Box(root, "Notice", rounded, new Color(0.36f, 0.2f, 0.03f, 0.95f), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(0, 60));
         Row(toast, 28, 0);
         toast.gameObject.AddComponent<CanvasGroup>();
         var toastText = Text(toast, "Text", 26, Color.white);
 
+        Touching(view, rounded, boss, touch);
+        Meeting(root, rounded, boss, floor, server);
         Talk(root, rounded, boss, floor, server);
         Computer(root, rounded, boss, floor, server, computer);
 
@@ -71,9 +73,10 @@ public static class Hud
         menuAnswer.textWrappingMode = TextWrappingModes.Normal;
         Height(menuAnswer, 64);
         var resume = Button(column, rounded, "Back to the Office", Accent, 64);
-        var hire = Button(column, rounded, "Hire Someone", Control, 58);
         var meeting = Button(column, rounded, "Call a Meeting", Control, 58);
+        var callAll = Button(column, rounded, "Call Everyone to Work", Control, 58);
         var home = Button(column, rounded, "Send Everyone Home", Control, 58);
+        var skip = Button(column, rounded, "Skip to the Evening", Control, 58);
         var look = Slider(column, "Mouse Speed", 0.1f, 4f);
         var volume = Slider(column, "Volume", 0f, 1f);
         var quit = Button(column, rounded, "Quit", Control, 58);
@@ -88,7 +91,7 @@ public static class Hud
             ("view", view.GetComponent<CanvasGroup>()), ("status", statusText), ("statusDot", dot),
             ("card", card.GetComponent<CanvasGroup>()), ("cardName", cardName), ("cardState", cardState), ("cardPrompt", cardPrompt),
             ("hint", hint.GetComponent<CanvasGroup>()), ("toast", toast.GetComponent<CanvasGroup>()), ("toastText", toastText),
-            ("menu", menu.GetComponent<CanvasGroup>()), ("menuAnswer", menuAnswer), ("resume", resume), ("hire", hire),
+            ("menu", menu.GetComponent<CanvasGroup>()), ("menuAnswer", menuAnswer), ("resume", resume), ("callAll", callAll), ("skip", skip), ("skipLabel", Changing(skip)),
             ("meeting", meeting), ("meetingLabel", meetingLabel), ("everyoneHome", home), ("everyoneHomeLabel", homeLabel), ("quit", quit), ("lookSpeed", look), ("volume", volume));
 
         var events = new GameObject("Event System", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -108,8 +111,57 @@ public static class Hud
         words.textWrappingMode = TextWrappingModes.Normal;
         words.alignment = TextAlignmentOptions.Center;
         Stretch(words.rectTransform, 18, 10);
-        var part = Wire.Set(bubble.gameObject.AddComponent<SpeechBubble>(), ("group", bubble.GetComponent<CanvasGroup>()), ("back", bubble.GetComponent<Image>()), ("words", words));
+        var trail = Group(bubble, "Trail");
+        trail.anchorMin = trail.anchorMax = new Vector2(0.5f, 0f);
+        var pale = new Color(0.93f, 0.95f, 0.98f, 0.9f);
+        Dot(trail, "Large", OfficeArt.Circle(), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), 14f, pale);
+        Dot(trail, "Small", OfficeArt.Circle(), new Vector2(0.5f, 0.5f), new Vector2(-6f, -25f), 8f, pale);
+        trail.gameObject.SetActive(false);
+        var part = Wire.Set(bubble.gameObject.AddComponent<SpeechBubble>(), ("trail", trail.gameObject), ("group", bubble.GetComponent<CanvasGroup>()), ("back", bubble.GetComponent<Image>()), ("words", words));
         Wire.Set(area.gameObject.AddComponent<SpeechBubbles>(), ("floor", floor), ("boss", boss), ("template", part), ("walls", walls));
+    }
+
+    // What E offers, beside the person.
+    static void Touching(RectTransform view, Sprite rounded, BossController boss, BossTouch touch)
+    {
+        var list = Box(view, "Greet", rounded, Panel, new Vector2(0.5f, 0.5f), new Vector2(330, 0), new Vector2(0, 0));
+        Column(list, 26, 20, 0);
+        var words = Text(list, "Choices", 25, Ink);
+        words.lineSpacing = 22f;
+        var group = list.gameObject.AddComponent<CanvasGroup>();
+        group.alpha = 0f;
+        Wire.Set(view.gameObject.AddComponent<TouchList>(), ("touch", touch), ("boss", boss), ("group", group), ("words", words));
+    }
+
+    static void Meeting(RectTransform root, Sprite rounded, BossController boss, OfficeFloor floor, OfficeServer server)
+    {
+        var panel = Sheet(root, "Meeting", rounded);
+        Place(panel, Vector2.zero, Vector2.zero, new Vector2(36, 36), new Vector2(656, 476));
+        panel.GetComponent<CanvasGroup>().alpha = 0f;
+        var stack = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+        stack.padding = new RectOffset(26, 26, 22, 22);
+        stack.spacing = 12;
+        stack.childControlWidth = true;
+        stack.childControlHeight = true;
+        stack.childForceExpandHeight = false;
+        var top = Line(panel, "Top", 46);
+        var heading = Text(top, "Speaker", 30, Ink);
+        heading.fontStyle = FontStyles.Bold;
+        var progress = Text(top, "Progress", 21, Muted);
+        progress.alignment = TextAlignmentOptions.MidlineRight;
+        Grow(progress);
+        var log = Log(panel, "Said", rounded, 470f);
+        var tall = log.gameObject.AddComponent<LayoutElement>();
+        tall.flexibleHeight = 1;
+        tall.minHeight = 180;
+        var hint = Label(panel, "<b>T</b>  Say something", 22, Muted);
+        var write = Line(panel, "Say", 62);
+        var words = Field(write, rounded, "Say something to everyone");
+        var send = Button(write, rounded, "Say", Accent, 62, 90);
+        var end = Button(write, rounded, "End", Control, 62, 90);
+        Wire.Set(panel.gameObject.AddComponent<MeetingPanel>(), ("boss", boss), ("floor", floor), ("server", server), ("group", panel.GetComponent<CanvasGroup>()),
+            ("heading", heading), ("progress", progress), ("log", log), ("hint", hint), ("writing", write.gameObject.TryGetComponent<CanvasGroup>(out var shown) ? shown : write.gameObject.AddComponent<CanvasGroup>()),
+            ("words", words), ("send", send), ("end", end));
     }
 
     static void Talk(RectTransform root, Sprite rounded, BossController boss, OfficeFloor floor, OfficeServer server)
@@ -144,6 +196,9 @@ public static class Hud
         var close = Button(top, rounded, "End", Control, 48, 92);
         var state = Text(panel, "State", 22, Ink);
         state.overflowMode = TextOverflowModes.Ellipsis;
+
+        var thought = Text(panel, "Thought", 21, Muted);
+        thought.textWrappingMode = TextWrappingModes.Normal;
 
         var log = Log(panel, "Conversation Log", rounded, 430f);
         var tall = log.gameObject.AddComponent<LayoutElement>();
@@ -183,7 +238,7 @@ public static class Hud
             ("image", frame.GetComponent<RawImage>()), ("title", title), ("note", note));
 
         Wire.Set(panel.gameObject.AddComponent<TalkPanel>(), ("boss", boss), ("floor", floor), ("server", server), ("group", panel.GetComponent<CanvasGroup>()), ("screen", live),
-            ("initial", initial), ("heading", heading), ("role", role), ("state", state), ("log", log), ("words", job), ("send", assign), ("doing", doing),
+            ("initial", initial), ("heading", heading), ("role", role), ("state", state), ("thought", thought), ("log", log), ("words", job), ("send", assign), ("doing", doing),
             ("progress", progress), ("stuck", stuck), ("stop", stop), ("goHome", home), ("office", office), ("coffee", coffee), ("close", close),
             ("doingLabel", Changing(doing)), ("progressLabel", Changing(progress)), ("stuckLabel", Changing(stuck)), ("officeLabel", Changing(office)), ("stopLabel", Changing(stop)));
     }
@@ -221,10 +276,13 @@ public static class Hud
         stack.childForceExpandHeight = false;
         var personName = Text(side, "Name", 38, Ink);
         var personState = Text(side, "State", 24, Ink);
+        var personMind = Text(side, "Mind", 21, Muted);
+        personMind.textWrappingMode = TextWrappingModes.Normal;
+        Height(personMind, 84);
         var frame = new GameObject("Screen", typeof(RectTransform), typeof(Image));
         frame.transform.SetParent(side, false);
         frame.GetComponent<Image>().color = new Color(0.02f, 0.025f, 0.03f);
-        Height(frame.transform, 555);
+        Height(frame.transform, 457);
         var picture = new GameObject("Picture", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
         picture.transform.SetParent(frame.transform, false);
         var fit = picture.GetComponent<AspectRatioFitter>();
@@ -238,9 +296,8 @@ public static class Hud
         var message = Button(actions, rounded, "Message", Accent, 56, 0);
         var callIn = Button(actions, rounded, "Call in", Control, 56, 0);
         var stop = Button(actions, rounded, "Stop", Control, 56, 0);
-        var home = Button(actions, rounded, "Go home", Control, 56, 0);
+        var home = Button(actions, rounded, "Send home", Control, 56, 0);
         var office = Line(side, "Office", 56);
-        var hire = Button(office, rounded, "Hire", Control, 56, 150);
         var meeting = Button(office, rounded, "Call a Meeting", Control, 56, 210);
         var answer = Text(office, "Answer", 22, Muted);
         answer.overflowMode = TextOverflowModes.Ellipsis;
@@ -267,9 +324,9 @@ public static class Hud
 
         Wire.Set(panel.gameObject.AddComponent<ComputerPanel>(), ("boss", boss), ("floor", floor), ("server", server), ("computer", computer),
             ("group", panel.GetComponent<CanvasGroup>()), ("peopleTab", peopleTab), ("chatTab", chatTab), ("chatTabLabel", Changing(chatTab)), ("close", close),
-            ("peoplePage", people.GetComponent<CanvasGroup>()), ("personRow", personRow), ("personName", personName), ("personState", personState),
+            ("peoplePage", people.GetComponent<CanvasGroup>()), ("personRow", personRow), ("personName", personName), ("personState", personState), ("personMind", personMind),
             ("screen", picture.GetComponent<RawImage>()), ("noScreen", noScreen), ("message", message), ("callIn", callIn), ("callInLabel", Changing(callIn)),
-            ("stop", stop), ("stopLabel", Changing(stop)), ("goHome", home), ("hire", hire), ("meeting", meeting), ("meetingLabel", Changing(meeting)), ("answer", answer),
+            ("stop", stop), ("stopLabel", Changing(stop)), ("goHome", home), ("goHomeLabel", Changing(home)), ("meeting", meeting), ("meetingLabel", Changing(meeting)), ("answer", answer),
             ("chatPage", chat.GetComponent<CanvasGroup>()), ("roomRow", roomRow), ("roomName", roomName), ("roomMembers", members),
             ("log", log), ("words", words), ("send", send));
     }

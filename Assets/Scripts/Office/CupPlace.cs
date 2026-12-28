@@ -24,7 +24,7 @@ public class CupPlace : Usable
 
     public override string Prompt(BossController boss)
     {
-        return boss.HasMug ? sips < 0 ? "Put the cup down" : "" : sips > 0 ? "Pick up the coffee" : sips == 0 ? "Pick up the cup" : "";
+        return boss.Snack != null ? "" : boss.HasMug ? sips < 0 ? "Put the cup down" : "" : sips > 0 ? "Pick up the coffee" : sips == 0 ? "Pick up the cup" : "";
     }
 
     public override void Use(BossController boss)

@@ -38,6 +38,6 @@ public class ChatBubble : MonoBehaviour
         sender.gameObject.SetActive(from.Length > 0);
         words.text = text;
         var room = Mathf.Max(words.GetPreferredValues(text, widest, 0f).x, from.Length > 0 ? sender.GetPreferredValues(from).x : 0f);
-        width.preferredWidth = Mathf.Min(widest, Mathf.Ceil(room) + 1f);
+        width.preferredWidth = Mathf.Min(widest, Mathf.Ceil(room) + 5f);
     }
 }

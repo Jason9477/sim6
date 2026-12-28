@@ -10,19 +10,24 @@ using UnityEngine;
 public class OfficeServer : MonoBehaviour
 {
     const string Offline = "The office server is not running. Start it with: python3 server.py";
-    const string Missing = "They have gone home. If they are still here, restart server.py to load its latest version.";
+    const string Missing = "They are not here right now.";
 
     [Serializable]
     class Request
     {
         public string id = "";
-        public string question = "";
         public string text = "";
         public string room = "";
         public string where = "";
         public string what = "";
+        public string with = "";
+        public string pace = "";
+        public string until = "";
+        public string kind = "";
         public string[] ids = Array.Empty<string>();
+        public string[] saw = Array.Empty<string>();
         public bool all;
+        public bool near;
     }
 
     [Serializable]
@@ -35,6 +40,12 @@ public class OfficeServer : MonoBehaviour
     class Rooms
     {
         public ChatRoom[] rooms = Array.Empty<ChatRoom>();
+    }
+
+    [Serializable]
+    class Staff
+    {
+        public PersonInfo[] people = Array.Empty<PersonInfo>();
     }
 
     [Serializable]
@@ -61,8 +72,41 @@ public class OfficeServer : MonoBehaviour
         client.Dispose();
     }
 
-    // question: doing, progress or stuck. Answered at once, without using Claude.
-    public Task<string> Ask(string id, string question) => Send("/ask", new Request { id = id, question = question });
+    // The boss comes up to somebody, who may say something first. near: only getting closer.
+    public void Meet(string id, bool near) => _ = Send("/meet", new Request { id = id, near = near });
+
+    // with: bat, gun, aim, miss or swing. saw: the ids of those who were close enough to see it.
+    public void Hit(string id, string with, string[] saw) => _ = Send("/hit", new Request { id = id, with = with, saw = saw });
+
+    // what: high five, handshake, fist bump, pat, hug, praise or scold.
+    public void Touch(string id, string what) => _ = Send("/touch", new Request { id = id, what = what });
+
+    // Has them walk along with the boss, until they are sent back.
+    public Task<string> Follow(string id) => Send("/call", new Request { id = id, where = "follow" });
+
+    // Has somebody who went home come back to work.
+    public Task<string> CallToWork(string id) => Send("/call", new Request { id = id, where = "work" });
+
+    // Lets the time in the office jump ahead. until: morning or evening.
+    public Task<string> SkipTo(string until) => Send("/clock", new Request { until = until });
+
+    // Everybody who works here, also those at home, or null when offline.
+    public async Task<PersonInfo[]> People()
+    {
+        try
+        {
+            using var response = await client.GetAsync("/people");
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                return JsonUtility.FromJson<Staff>($"{{\"people\":{await response.Content.ReadAsStringAsync()}}}").people;
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException || e is ObjectDisposedException || e is ArgumentException)
+        {
+            // Offline: the panel keeps what it has.
+        }
+        return null;
+    }
 
     // Says something to this employee's own Claude agent, which uses the boss's Claude
     // plan. The answer comes through the feed. Returns what went wrong, or "".
@@ -129,7 +173,7 @@ public class OfficeServer : MonoBehaviour
 
     public Task<string> SendBack(string id) => Send("/call", new Request { id = id });
 
-    // Tells the server that an employee has done or reached something: serve or visit.
+    // Tells the server that an employee has done or reached something: in, serve, visit or coffee.
     public void Did(string id, string what) => _ = Send("/did", new Request { id = id, what = what });
 
     // Who is at the meeting table. They report one by one. Nobody: the meeting is over.
@@ -140,8 +184,6 @@ public class OfficeServer : MonoBehaviour
     public Task<string> Dismiss(string id) => Send("/dismiss", new Request { id = id });
 
     public Task<string> DismissAll() => Send("/dismiss", new Request { all = true });
-
-    public Task<string> Hire() => Send("/hire", new Request());
 
     // A JPEG of this employee's monitor, or null when there is none to show.
     // first: the boss is looking at this one, so it goes before the screens in the background.

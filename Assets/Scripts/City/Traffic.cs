@@ -31,6 +31,7 @@ public class Traffic : MonoBehaviour
     [HideInInspector] public Material material;
     [HideInInspector] public Material lamps;            // the lights of the cars, which glow at night
     [HideInInspector] public Mesh[] models;             // submesh 0 is the body, submesh 1 the lamps
+    [HideInInspector] public Mesh shadow;               // the dark patch under each car
     [HideInInspector] public int[] counts;              // how many of each model
     [HideInInspector] public Vector3[] lanes;           // two each: where it starts and where it ends
     [HideInInspector] public float speed = 12f;
@@ -137,6 +138,10 @@ public class Traffic : MonoBehaviour
             if (drawn[kind] > 0 && models[kind] != null)
             {
                 Graphics.RenderMeshInstanced(look, models[kind], 0, places[kind], drawn[kind]);
+                if (shadow != null)
+                {
+                    Graphics.RenderMeshInstanced(look, shadow, 0, places[kind], drawn[kind]);
+                }
                 Graphics.RenderMeshInstanced(glow, models[kind], 1, places[kind], drawn[kind]);
             }
         }

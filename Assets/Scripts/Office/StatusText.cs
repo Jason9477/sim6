@@ -14,6 +14,15 @@ public static class StatusText
             case "thinking": return "Thinking";
             case "arriving": return "Arriving";
             case "leaving": return "Going home";
+            case "home": return "At home";
+        }
+        switch (info.errand)
+        {
+            case "coffee": return "Getting a coffee";
+            case "visit": return "Off to see a coworker";
+            case "talk": return "Chatting with a coworker";
+            case "join": return "Having a coffee with you";
+            case "meeting": return "In a meeting";
         }
         switch (info.activity)
         {
@@ -29,7 +38,10 @@ public static class StatusText
             case "visit": return "Off to see a coworker";
             case "talk": return "Chatting with a coworker";
             case "meeting": return "In a meeting";
-            case "browse": return "Browsing the web";
+            case "browse": return info.doing.Length > 0 ? $"Reading about {Short(info.doing, 34)}" : "Browsing the web";
+            case "read": return info.doing.Length > 0 ? $"Reading about {Short(info.doing, 34)}" : "Reading";
+            case "video": return info.doing.Length > 0 ? $"Watching {Short(info.doing, 36)}" : "Watching a video";
+            case "host": return "Running the meeting";
             case "coffee": return "Having a coffee";
             case "join": return "Having a coffee with you";
             case "stretch": return "Stretching";
@@ -51,6 +63,7 @@ public static class StatusText
             case "error": return "#EE6A57";
             case "thinking": return "#7FB2E5";
             case "idle":
+            case "home":
             case "leaving": return "#9FB0BA";
             default: return "#62C48A";
         }

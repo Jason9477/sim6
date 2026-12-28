@@ -26,6 +26,9 @@ public static class OfficeBuild
         Furniture.Build();
         Fixtures.Build();
         Sounds.Build();
+        MoreSounds.Build();
+        FridgeBuilder.Build();
+        FruitBuilder.Build();
         Staff.Build(Life.PeopleLayer());
         AssetDatabase.SaveAssets();
     }
@@ -49,6 +52,7 @@ public static class OfficeBuild
         Rooms.Build(Child(office, "Rooms"));
         Lighting.Build(Child(office, "Lighting"));
         Life.Build(office);
+        AmbienceBuilder.Build(office);
         CheckShapes();
         EditorSceneManager.SaveScene(scene, ScenePath);
     }
