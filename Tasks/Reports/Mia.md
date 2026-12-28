@@ -1,10 +1,7 @@
-# Mia: ThrowBack
+# Mia: Greeting
 
-- What it does: `ThrowBack.Hit(boss, ball)` gives a 40% chance that the person hit throws a copy of the ball back.
-- The throw starts 1 to 2 seconds later from the right hand and lands just beside the boss's head.
-- Nobody throws while they are down, in a meeting, or talking; the check is made when the throw is due.
-- Connection: in `BossPaper.cs`, the hit handler should call `worker.GetComponent<ThrowBack>()?.Hit(transform, paper)`. Nothing calls it yet.
-- Not done: `ThrowBack` is not yet added to the worker prefab, and `BossPaper.cs` is not changed.
-- Not sure: the copy shares the sound source of the original ball, as `BossPaper` already does.
-- Not sure: the throw ignores whether the boss is busy or far away.
-- Not run: I could not run the scene in Unity, so this is untested.
+Greeting.cs: when two people on their feet pass within 1.8 m in the corridor (z 9 to 12), both glance at each other and either nod or wave (wave 40% of the time).
+Each pair greets at most once every 180 seconds.
+Connection: add `gameObject.AddComponent<Greeting>().Initialize(this);` in OfficeFloor.Start, next to the PersonalSpace line. Not added, as I was not to change other files.
+Not run in Unity. Not compiled.
+Not sure: a wave from someone who is walking has no visible wave, so only the glance shows. Greeting.cs lives in Agents, while PersonalSpace.cs is in Office; it exposes nothing public, so I used only Worker's public members.
