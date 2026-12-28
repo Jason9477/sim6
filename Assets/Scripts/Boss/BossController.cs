@@ -80,7 +80,14 @@ public class BossController : MonoBehaviour
     public bool OnPhone { get; private set; }      // and they are somewhere else
 
     // A conversation, the computer or the menu has the mouse and keyboard.
-    public bool Busy => Paused || AtComputer || Partner != null;
+    public bool MeetingTyping { get; private set; }
+    public bool Busy => Paused || AtComputer || Partner != null || MeetingTyping;
+
+    public void SetMeetingTyping(bool typing)
+    {
+        MeetingTyping = typing;
+        ShowCursor();
+    }
 
     public event Action<Worker> ConversationChanged;
     public event Action<Worker> Called;
@@ -214,6 +221,7 @@ public class BossController : MonoBehaviour
 
     void OnMenu(InputAction.CallbackContext context)
     {
+        if (MeetingTyping) return;
         if (Partner != null)
         {
             StopTalking();

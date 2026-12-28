@@ -191,7 +191,7 @@ public class BossHud : MonoBehaviour
             WriteStatus();
             WriteCard();
         }
-        meetingLabel.text = floor.Meeting ? "End the Meeting" : "Call a Meeting";
+        meetingLabel.text = floor.Meeting ? "Dismiss Meeting" : "Call a Meeting";
         everyoneHomeLabel.text = Time.unscaledTime < confirmUntil ? "Press Again to Confirm" : "Send Everyone Home";
 
         Fade(view, inView);

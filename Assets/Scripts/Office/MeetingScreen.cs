@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 
@@ -18,6 +19,18 @@ public class MeetingScreen : Usable
     int shown;          // the page it shows
     float clear = 1f;   // 0 = faded out
     float next;
+    bool live;
+    bool loading;
+    float nextPicture;
+    float nextUpdate;
+    string picturePerson = "";
+    GameObject picturePanel;
+    Material pictureMaterial;
+    Texture2D picture;
+    Vector3 bigPosition, smallPosition;
+    Vector2 bigSize, smallSize;
+    float bigFont, smallFont;
+    bool bigRich, smallRich;
 
     public override string Detail => Pages[page];
 
@@ -31,11 +44,30 @@ public class MeetingScreen : Usable
         big.font = OfficeFonts.Text;
         small.font = OfficeFonts.Text;
         dots.font = OfficeFonts.Text;
+        bigPosition = big.rectTransform.localPosition;
+        smallPosition = small.rectTransform.localPosition;
+        bigSize = big.rectTransform.sizeDelta;
+        smallSize = small.rectTransform.sizeDelta;
+        bigFont = big.fontSize;
+        smallFont = small.fontSize;
+        bigRich = big.richText;
+        smallRich = small.richText;
         Turn();
     }
 
     void Update()
     {
+        if (floor.Meeting)
+        {
+            if (!live) BeginLive();
+            WriteLive();
+            return;
+        }
+        if (live)
+        {
+            EndLive();
+            Turn();
+        }
         if (page != shown || clear < 1f)
         {
             Fade();
@@ -44,6 +76,100 @@ public class MeetingScreen : Usable
         {
             Write();
         }
+    }
+
+    void BeginLive()
+    {
+        live = true;
+        clear = 1f;
+        heading.alpha = big.alpha = small.alpha = dots.alpha = 1f;
+        big.richText = small.richText = false;
+        big.fontSize = bigFont * 0.55f;
+        small.fontSize = smallFont * 0.8f;
+        big.rectTransform.localPosition = new Vector3(-0.48f, 0.12f, bigPosition.z);
+        small.rectTransform.localPosition = new Vector3(-0.48f, -0.27f, smallPosition.z);
+        big.rectTransform.sizeDelta = new Vector2(0.86f, 0.48f);
+        small.rectTransform.sizeDelta = new Vector2(0.86f, 0.19f);
+        if (picturePanel == null)
+        {
+            picturePanel = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            picturePanel.name = "Live meeting screen";
+            Destroy(picturePanel.GetComponent<Collider>());
+            picturePanel.transform.SetParent(transform, false);
+            picturePanel.transform.localPosition = new Vector3(0.47f, 0.03f, -0.006f);
+            picturePanel.transform.localRotation = Quaternion.identity;
+            picturePanel.transform.localScale = new Vector3(0.9f, 0.58f, 1f);
+            pictureMaterial = OfficeMaterials.Unlit();
+            picturePanel.GetComponent<MeshRenderer>().sharedMaterial = pictureMaterial;
+            picturePanel.SetActive(false);
+        }
+        nextPicture = 0f;
+    }
+
+    void WriteLive()
+    {
+        if (Time.time < nextUpdate) return;
+        nextUpdate = Time.time + 0.25f;
+        var messages = floor.MeetingLines;
+        heading.text = "MEETING  /  LIVE";
+        big.text = messages.Count > 0 ? messages[messages.Count - 1] : "Waiting for updates…";
+        var id = floor.MeetingSpeaker;
+        var worker = string.IsNullOrEmpty(id) ? null : floor.Find(id);
+        if (worker == null) worker = floor.Workers.FirstOrDefault(w => w.InMeeting);
+        var selected = worker == null ? "" : worker.Info.id;
+        if (selected != picturePerson)
+        {
+            picturePerson = selected;
+            picturePanel.SetActive(false);
+            nextPicture = 0f;
+        }
+        small.text = worker == null ? "Team discussion" :
+            worker.Info.name + "  ·  " + worker.Info.activity + "\n" + worker.Info.detail;
+        dots.text = "LIVE  •  Discussion and work screen";
+        if (worker != null && floor.Connected && !loading && Time.time >= nextPicture)
+        {
+            nextPicture = Time.time + 4f;
+            LoadPicture(worker.Info.id);
+        }
+    }
+
+    async void LoadPicture(string id)
+    {
+        loading = true;
+        var jpeg = await floor.Server.Picture(id);
+        loading = false;
+        if (this == null || !live || id != picturePerson) return;
+        if (jpeg == null)
+        {
+            picturePanel.SetActive(false);
+            return;
+        }
+        picture ??= new Texture2D(2, 2, TextureFormat.RGB24, false);
+        if (picture.LoadImage(jpeg))
+        {
+            pictureMaterial.SetTexture("_BaseMap", picture);
+            picturePanel.SetActive(true);
+        }
+    }
+
+    void EndLive()
+    {
+        live = false;
+        if (picturePanel != null) picturePanel.SetActive(false);
+        big.rectTransform.localPosition = bigPosition;
+        small.rectTransform.localPosition = smallPosition;
+        big.rectTransform.sizeDelta = bigSize;
+        small.rectTransform.sizeDelta = smallSize;
+        big.fontSize = bigFont;
+        small.fontSize = smallFont;
+        big.richText = bigRich;
+        small.richText = smallRich;
+    }
+
+    void OnDestroy()
+    {
+        if (picture != null) Destroy(picture);
+        if (pictureMaterial != null) Destroy(pictureMaterial);
     }
 
     // The old page goes, then the new one comes.

@@ -12,11 +12,12 @@ public class Receptionist : MonoBehaviour
     readonly HashSet<Worker> greeted = new HashSet<Worker>();
     Worker self;
     Transform boss;
-    float bossSeenAt = float.NegativeInfinity;
+    float lastHello = float.NegativeInfinity;
+    bool bossNearby;
 
     void Awake() => self = GetComponent<Worker>();
 
-    void Start() => boss = Camera.main.transform;
+
 
     string News()
     {
@@ -47,37 +48,26 @@ public class Receptionist : MonoBehaviour
 
     void Update()
     {
-        if (!self.AtPost)
+        // The boss can approach reception from either side, or meet Vicky away from it.
+        if (boss == null && Camera.main != null)
         {
-            return;
+            boss = Camera.main.transform;
         }
-        if (InFront(boss.position, notices))
+        if (boss != null)
         {
-            if (Time.time > bossSeenAt + 90f)
+            var range = Vector3.Distance(self.HeadPosition, boss.position);
+            if (range > notices + 1f)
             {
+                bossNearby = false;
+            }
+            if (!bossNearby && range < notices && Time.time > lastHello + 30f)
+            {
+                bossNearby = true;
+                lastHello = Time.time;
                 self.Say($"{Greeting()}, boss! {News()}");
-            }
-            bossSeenAt = Time.time;
-            self.Greet();
-        }
-        foreach (var worker in floor.Workers)
-        {
-            if (!worker.IsSeated && InFront(worker.HeadPosition, 6.5f) && greeted.Add(worker))
-            {
-                self.Glance(worker.HeadPosition, 3f);
-                if (self.Line.Length == 0)
-                {
-                    self.Say($"{Greeting()}, {worker.Info.name}!");
-                }
+                self.Glance(boss.position, 3f);
+                self.Greet();
             }
         }
-        greeted.RemoveWhere(worker => worker == null);
-    }
-
-    bool InFront(Vector3 point, float distance)
-    {
-        var to = point - transform.position;
-        to.y = 0f;
-        return to.magnitude < distance && Vector3.Dot(to.normalized, transform.forward) > -0.1f;
     }
 }

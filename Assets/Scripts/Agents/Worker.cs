@@ -80,7 +80,12 @@ public class Worker : MonoBehaviour, ISpeaker
     bool together;      // on the way somewhere with the boss
     float waited;       // for the boss, on that way
     bool served;
-    bool keepMug;       // sitting down for a coffee
+    bool keepMug;
+    GameObject closedLaptop;
+    GameObject meetingLaptop;
+    GameObject laptopSource;
+    bool laptopReturning;
+    bool pickingLaptop;
     float pace;         // how fast the legs go; the animation follows it smoothly
     float usualPace;
     float turning;
@@ -105,6 +110,8 @@ public class Worker : MonoBehaviour, ISpeaker
     public bool CanMeet => Info.state == "idle" && Info.where.Length == 0 && Info.activity != "serve" && !leaving && meeting == null && home != null;
     public bool AtMeeting => meeting != null && seat == meeting && IsSeated;
     public bool InMeeting => meeting != null;
+    public DeskScreen ActiveScreen => meetingLaptop != null ? meetingLaptop.GetComponentInChildren<DeskScreen>()
+        : seat != null ? seat.Screen : null;
     public bool IsSeated => seated > 0.95f;
     public Vector3 HeadPosition => animator.GetBoneTransform(HumanBodyBones.Head).position;
     public event Action<Worker> Left;
@@ -114,6 +121,9 @@ public class Worker : MonoBehaviour, ISpeaker
         animator = GetComponent<Animator>();
         walker = GetComponent<NavMeshAgent>();
         walker.enabled = false;
+        walker.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+        walker.avoidancePriority = Random.Range(35, 66);
+        walker.angularSpeed = 150f;
         usualPace = walker.speed * Random.Range(0.92f, 1.08f);
         seed = Random.value * 100f;
         nextFidget = Time.time + Random.Range(12f, 40f);
@@ -161,6 +171,11 @@ public class Worker : MonoBehaviour, ISpeaker
             Say(info.say);
         }
         Info = info;
+        if (meetingLaptop != null)
+        {
+            var screen = meetingLaptop.GetComponentInChildren<DeskScreen>();
+            if (screen != null) screen.Show(info);
+        }
     }
 
     public void Leave()
@@ -172,11 +187,27 @@ public class Worker : MonoBehaviour, ISpeaker
     public void Meet(Seat chair)
     {
         meeting = chair;
+        // A few people bring a laptop from their own desk.
+        laptopSource = home != null && (Info.seat == "A1" || Info.seat == "A3" || Info.seat == "A5"
+            || Info.seat == "B2" || Info.seat == "B4" || Info.seat == "B6") ? chair.LaptopTemplate : null;
+        laptopReturning = false;
         chair.Take(this);
     }
 
     public void EndMeeting()
     {
+        if (meetingLaptop != null)
+        {
+            Destroy(meetingLaptop);
+            meetingLaptop = null;
+            laptopReturning = true;
+            CarryLaptop();
+        }
+        else if (closedLaptop != null)
+        {
+            // A meeting can be dismissed while the laptop is still in transit.
+            laptopReturning = true;
+        }
         if (meeting != null && meeting != seat)
         {
             meeting.Free();     // they never got there
@@ -365,6 +396,10 @@ public class Worker : MonoBehaviour, ISpeaker
     IEnumerator SitDownAt(Seat place, Func<bool> cancel)
     {
         yield return GetUp();
+        if (place == meeting && laptopSource != null && closedLaptop == null)
+        {
+            yield return PickUpLaptop();
+        }
         seat = place;
         yield return WalkTo(seat.ApproachPosition, cancel);
         if (cancel())
@@ -373,6 +408,72 @@ public class Worker : MonoBehaviour, ISpeaker
             yield break;
         }
         yield return SitDown();
+        if (place == meeting && laptopSource != null)
+        {
+            if (closedLaptop != null) Destroy(closedLaptop);
+            closedLaptop = null;
+            meetingLaptop = Instantiate(laptopSource, laptopSource.transform.parent);
+            meetingLaptop.transform.SetPositionAndRotation(laptopSource.transform.position, laptopSource.transform.rotation);
+            meetingLaptop.SetActive(true);
+            var screen = meetingLaptop.GetComponentInChildren<DeskScreen>();
+            if (screen != null) screen.Show(Info);
+        }
+        else if (place == home && laptopReturning)
+        {
+            if (closedLaptop != null) Destroy(closedLaptop);
+            closedLaptop = null;
+            laptopReturning = false;
+            laptopSource = null;
+        }
+    }
+
+    IEnumerator PickUpLaptop()
+    {
+        CarryLaptop();
+        if (home == null || closedLaptop == null) yield break;
+        pickingLaptop = true;
+        var from = home.transform.TransformPoint(new Vector3(0.42f, 0.76f, 0f));
+        for (var t = 0f; t < 1f && closedLaptop != null; t += Time.deltaTime / 0.7f)
+        {
+            var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            var ease = Mathf.SmoothStep(0f, 1f, t);
+            closedLaptop.transform.position = Vector3.Lerp(from, hand.position + transform.right * 0.045f, ease)
+                + Vector3.up * (Mathf.Sin(ease * Mathf.PI) * 0.12f);
+            closedLaptop.transform.rotation = Quaternion.Slerp(home.transform.rotation,
+                transform.rotation * Quaternion.Euler(0f, 0f, 85f), ease);
+            yield return null;
+        }
+        pickingLaptop = false;
+    }
+
+    static Material laptopMetal;
+
+    void CarryLaptop()
+    {
+        if (closedLaptop != null) return;
+        closedLaptop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        closedLaptop.name = "Carried laptop";
+        Destroy(closedLaptop.GetComponent<Collider>());
+        closedLaptop.transform.localScale = new Vector3(0.31f, 0.025f, 0.22f);
+        if (laptopMetal == null)
+        {
+            laptopMetal = OfficeMaterials.Lit();
+            laptopMetal.color = new Color(0.38f, 0.40f, 0.43f);
+            laptopMetal.SetFloat("_Metallic", 0.65f);
+        }
+        closedLaptop.GetComponent<Renderer>().sharedMaterial = laptopMetal;
+        PlaceCarriedLaptop();
+    }
+
+    void PlaceCarriedLaptop()
+    {
+        if (closedLaptop == null || animator == null || pickingLaptop) return;
+        var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+        if (hand != null)
+        {
+            closedLaptop.transform.SetPositionAndRotation(hand.position + transform.right * 0.045f,
+                transform.rotation * Quaternion.Euler(0f, 0f, 85f));
+        }
     }
 
     // enough: when to stop, besides having something else to do.
@@ -809,7 +910,11 @@ public class Worker : MonoBehaviour, ISpeaker
         walker.updateRotation = true;
         Play("Move", 0.25f);
         var giveUp = Time.time + 45f;
-        while (walker.pathPending || walker.remainingDistance > 0.14f)
+        var nextCheck = Time.time;
+        var detouring = false;
+        var detourUntil = 0f;
+        var stuckSince = Time.time;
+        while (detouring || walker.pathPending || walker.remainingDistance > 0.14f)
         {
             pace = walker.velocity.magnitude;
             if ((transform.position - elevator.Outside).sqrMagnitude < 2.2f)
@@ -836,11 +941,98 @@ public class Worker : MonoBehaviour, ISpeaker
                 walker.updateRotation = true;
                 Play("Move", 0.3f);
             }
+            if (Time.time >= nextCheck && !walker.pathPending)
+            {
+                nextCheck = Time.time + 0.2f;
+                if (detouring)
+                {
+                    if (walker.remainingDistance < 0.3f || Time.time > detourUntil)
+                    {
+                        detouring = false;
+                        walker.SetDestination(destination);
+                    }
+                }
+                else if ((destination - transform.position).sqrMagnitude > 1.44f
+                         && TryPassingPoint(walker.steeringTarget, out var passing))
+                {
+                    detouring = walker.SetDestination(passing);
+                    detourUntil = Time.time + 2.5f;
+                }
+
+                // Refresh a blocked path without snapping the person to a new position.
+                if (walker.velocity.sqrMagnitude > 0.04f)
+                {
+                    stuckSince = Time.time;
+                }
+                else if (!detouring && Time.time - stuckSince > 2f)
+                {
+                    walker.SetDestination(destination);
+                    stuckSince = Time.time;
+                }
+            }
             yield return null;
         }
         walker.updateRotation = true;
         walker.enabled = false;
         pace = 0f;
+    }
+
+    // Give stationary people space too. Their navigation agents are off while seated or idle.
+    bool TryPassingPoint(Vector3 destination, out Vector3 point)
+    {
+        point = default;
+        var origin = transform.position;
+        var forward = destination - origin;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.01f || floor == null)
+        {
+            return false;
+        }
+        forward.Normalize();
+        var right = Vector3.Cross(Vector3.up, forward);
+        var blocked = false;
+        foreach (var other in floor.Everyone)
+        {
+            if (other != null && other != this && BlocksPath(other.transform.position, origin, forward, right))
+            {
+                blocked = true;
+                break;
+            }
+        }
+        if (!blocked && Camera.main != null)
+        {
+            var bossFeet = Camera.main.transform.position - Vector3.up * 1.6f;
+            blocked = BlocksPath(bossFeet, origin, forward, right);
+        }
+        if (!blocked)
+        {
+            return false;
+        }
+
+        // Prefer passing on the right. Use the other side near a wall.
+        for (var pass = 0; pass < 2; pass++)
+        {
+            var side = pass == 0 ? 1f : -1f;
+            var candidate = origin + forward * 0.9f + right * (0.75f * side);
+            if (NavMesh.SamplePosition(candidate, out var hit, 0.3f, walker.areaMask)
+                && !NavMesh.Raycast(origin, hit.position, out _, walker.areaMask))
+            {
+                point = hit.position;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static bool BlocksPath(Vector3 other, Vector3 origin, Vector3 forward, Vector3 right)
+    {
+        var delta = other - origin;
+        if (Mathf.Abs(delta.y) > 0.8f)
+        {
+            return false;
+        }
+        var ahead = Vector3.Dot(delta, forward);
+        return ahead > 0.05f && ahead < 1.35f && Mathf.Abs(Vector3.Dot(delta, right)) < 0.56f;
     }
 
     IEnumerator SitDown()
@@ -1187,6 +1379,7 @@ public class Worker : MonoBehaviour, ISpeaker
 
     void LateUpdate()
     {
+        PlaceCarriedLaptop();
         if (mug.gameObject.activeSelf)
         {
             var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
