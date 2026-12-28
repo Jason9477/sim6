@@ -4,8 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The conversation with an employee. What the boss types goes to that employee's
-// own Claude agent, and the answer comes back through the office feed. The three
-// quick questions are answered by the server at once, without using Claude.
+// own Claude agent, and the answer comes back through the office feed.
 public class TalkPanel : MonoBehaviour
 {
     [SerializeField] BossController boss;
@@ -16,6 +15,7 @@ public class TalkPanel : MonoBehaviour
     [SerializeField] TMP_Text heading;
     [SerializeField] TMP_Text role;
     [SerializeField] TMP_Text state;
+    [SerializeField] TMP_Text thought;
     [SerializeField] ChatLog log;
     [SerializeField] LiveScreen screen;
     [SerializeField] TMP_InputField words;
@@ -119,10 +119,11 @@ public class TalkPanel : MonoBehaviour
         {
             Write(false, "Front desk, Vicky speaking.");
         }
-        if (before.Length == 0 && !partner.IsSecretary)
+        else if (partner.Line.Length == 0)
         {
-            OnDoing();
+            server.Meet(partner.Info.id, false);    // people say hello first
         }
+        floor.Met(partner);
         words.ActivateInputField();
     }
 
@@ -143,21 +144,9 @@ public class TalkPanel : MonoBehaviour
         }
     }
 
-    void OnDoing() => Quick("doing", "Could you bring me a coffee, please?");
-    void OnProgress() => Quick("progress", "Please call everyone to the meeting room.");
-    void OnStuck() => Quick("stuck", "Who's busy right now, and who's free?");
-
-    void Quick(string question, string order)
-    {
-        if (worker.IsSecretary)
-        {
-            Say(order);
-        }
-        else
-        {
-            _ = Answer(server.Ask(worker.Info.id, question));
-        }
-    }
+    void OnDoing() => Say(worker.IsSecretary ? "Could you bring me a coffee, please?" : "What are you up to?");
+    void OnProgress() => Say(worker.IsSecretary ? "Please call everyone to the meeting room." : "How far along are you?");
+    void OnStuck() => Say(worker.IsSecretary ? "Who's busy right now, and who's free?" : "Are you stuck on anything?");
 
     // Into the office first, where they wait on the sofa, then over to the desk, then back to work.
     void OnOffice()
@@ -253,6 +242,8 @@ public class TalkPanel : MonoBehaviour
             stopLabel.text = info.where == "office" ? "Back to work" : "Stop";
             heading.text = info.name;
             role.text = info.role;
+            thought.text = info.thought.Length > 0 ? $"<i>Thinks: <noparse>{StatusText.Short(info.thought, 130)}</noparse></i>" : "";
+            thought.gameObject.SetActive(info.thought.Length > 0);
             state.text = StatusText.Marked(info) + (info.task.Length > 0 && info.state != "idle" ? $"   <noparse>{StatusText.Short(info.task, 44)}</noparse>" : "");
         }
     }

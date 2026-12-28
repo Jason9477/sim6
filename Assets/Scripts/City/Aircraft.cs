@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-// Flies past now and then: the airliner high up, the helicopter between the towers.
+// Flies past now and then: the airliner high up, and the helicopter, which keeps going round its loop.
 public class Aircraft : MonoBehaviour
 {
     const float Gravity = 9.8f;
@@ -11,6 +11,7 @@ public class Aircraft : MonoBehaviour
     [HideInInspector] public Transform tailRotor;
     [HideInInspector] public AudioSource engine;
     [HideInInspector] public Vector3[] routes;          // four points each: from, two that bend the way, to
+    [HideInInspector] public bool loop;                 // the routes one after the other, with no pause
     [HideInInspector] public float speed = 32f;
     [HideInInspector] public float noseUp = -4f;
     [HideInInspector] public float loudness = 0.3f;
@@ -18,7 +19,7 @@ public class Aircraft : MonoBehaviour
     [HideInInspector] public float shortPause = 120f;
     [HideInInspector] public float longPause = 300f;
 
-    int route;
+    int route = -1;
     bool back;
 
     IEnumerator Start()
@@ -27,10 +28,13 @@ public class Aircraft : MonoBehaviour
         yield return new WaitForSeconds(firstPause);
         while (true)
         {
-            route = Random.Range(0, routes.Length / 4);
-            back = Random.value < 0.5f;
+            route = loop ? (route + 1) % (routes.Length / 4) : Random.Range(0, routes.Length / 4);
+            back = !loop && Random.value < 0.5f;
             yield return Fly();
-            yield return new WaitForSeconds(Random.Range(shortPause, longPause));
+            if (!loop)
+            {
+                yield return new WaitForSeconds(Random.Range(shortPause, longPause));
+            }
         }
     }
 
@@ -39,7 +43,7 @@ public class Aircraft : MonoBehaviour
         var t = 0f;
         Place(t);
         model.SetActive(true);
-        if (engine != null)
+        if (engine != null && !engine.isPlaying)
         {
             engine.Play();
         }
@@ -54,10 +58,13 @@ public class Aircraft : MonoBehaviour
             yield return null;
             t += speed * Time.deltaTime / length;
         }
-        model.SetActive(false);
-        if (engine != null)
+        if (!loop)
         {
-            engine.Stop();
+            model.SetActive(false);
+            if (engine != null)
+            {
+                engine.Stop();
+            }
         }
     }
 
@@ -76,8 +83,8 @@ public class Aircraft : MonoBehaviour
         transform.SetPositionAndRotation(s * s * s * a + 3f * s * s * t * b + 3f * s * t * t * c + t * t * t * d,
             Quaternion.LookRotation(way) * Quaternion.Euler(-noseUp, 0f, lean));
 
-        // It comes out of the haze and goes back into it.
-        var shown = Mathf.SmoothStep(0f, 1f, Mathf.Min(t, s) * 12f);
+        // It comes out of the haze and goes back into it. A loop stays in view all the way round.
+        var shown = loop ? 1f : Mathf.SmoothStep(0f, 1f, Mathf.Min(t, s) * 12f);
         transform.localScale = Vector3.one * shown;
         if (engine != null)
         {

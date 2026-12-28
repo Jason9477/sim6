@@ -29,7 +29,9 @@ public class BossHud : MonoBehaviour
     [SerializeField] CanvasGroup menu;
     [SerializeField] TMP_Text menuAnswer;
     [SerializeField] Button resume;
-    [SerializeField] Button hire;
+    [SerializeField] Button callAll;
+    [SerializeField] Button skip;
+    [SerializeField] TMP_Text skipLabel;
     [SerializeField] Button meeting;
     [SerializeField] TMP_Text meetingLabel;
     [SerializeField] Button everyoneHome;
@@ -66,7 +68,8 @@ public class BossHud : MonoBehaviour
         floor.Noticed += Notice;
         floor.Posted += OnPosted;
         resume.onClick.AddListener(OnResume);
-        hire.onClick.AddListener(OnHire);
+        callAll.onClick.AddListener(OnCallAll);
+        skip.onClick.AddListener(OnSkip);
         meeting.onClick.AddListener(OnMeeting);
         everyoneHome.onClick.AddListener(OnEveryoneHome);
         quit.onClick.AddListener(OnQuit);
@@ -85,7 +88,8 @@ public class BossHud : MonoBehaviour
         floor.Noticed -= Notice;
         floor.Posted -= OnPosted;
         resume.onClick.RemoveListener(OnResume);
-        hire.onClick.RemoveListener(OnHire);
+        callAll.onClick.RemoveListener(OnCallAll);
+        skip.onClick.RemoveListener(OnSkip);
         meeting.onClick.RemoveListener(OnMeeting);
         everyoneHome.onClick.RemoveListener(OnEveryoneHome);
         quit.onClick.RemoveListener(OnQuit);
@@ -95,7 +99,30 @@ public class BossHud : MonoBehaviour
 
     void OnResume() => boss.SetPaused(false);
 
-    void OnHire() => Answer(server.Hire());
+
+    // Everybody who went home comes back to work.
+    async void OnCallAll()
+    {
+        menuAnswer.text = "\u2026\u2026";
+        var people = await server.People();
+        var called = 0;
+        foreach (var person in people ?? System.Array.Empty<PersonInfo>())
+        {
+            if (person.state == "home")
+            {
+                await server.CallToWork(person.id);
+                called++;
+            }
+        }
+        if (this != null)
+        {
+            menuAnswer.text = people == null ? "The office server does not answer." : called > 0 ? $"{called} on their way in." : "Everybody is here already.";
+        }
+    }
+
+    void OnSkip() => Answer(server.SkipTo(IsDay ? "evening" : "morning"));
+
+    static bool IsDay => OfficeTime.Hour >= 7f && OfficeTime.Hour < 18f;
 
     void OnMeeting()
     {
@@ -106,10 +133,10 @@ public class BossHud : MonoBehaviour
             return;
         }
         var called = floor.CallMeeting();
-        menuAnswer.text = called > 0 ? $"{called} on their way to the meeting room. Whoever is busy stays at their desk." : "Nobody is free for a meeting right now.";
+        menuAnswer.text = called > 0 ? $"{called} on their way to the meeting room." : "Nobody is in for a meeting right now.";
     }
 
-    // Sending everybody home takes a second press, because it cannot be undone.
+    // Sending everybody home takes a second press, because the office is empty then.
     void OnEveryoneHome()
     {
         if (Time.unscaledTime > confirmUntil)
@@ -191,11 +218,12 @@ public class BossHud : MonoBehaviour
             WriteStatus();
             WriteCard();
         }
+        skipLabel.text = IsDay ? "Skip to the Evening" : "Skip to the Morning";
         meetingLabel.text = floor.Meeting ? "Dismiss Meeting" : "Call a Meeting";
         everyoneHomeLabel.text = Time.unscaledTime < confirmUntil ? "Press Again to Confirm" : "Send Everyone Home";
 
         Fade(view, inView);
-        Fade(card, inView && (boss.LookingAt != null || boss.Thing != null || boss.Sitting != null || boss.HasMug));
+        Fade(card, inView && (boss.LookingAt != null || boss.Thing != null || boss.Sitting != null || boss.HandsFull));
         Fade(toast, Time.time < toastUntil && !boss.Paused);
         Fade(hint, inView && Time.time < hintUntil);
         Fade(menu, boss.Paused);
@@ -219,7 +247,7 @@ public class BossHud : MonoBehaviour
         ColorUtility.TryParseHtmlString(color, out var parsed);
         statusDot.color = parsed;
         status.text = !floor.Connected ? "Waiting for the office server"
-            : $"{floor.Workers.Count - idle} working   {idle} free" + (waiting > 0 ? $"   <color=#F0A83C>{waiting} need your approval</color>" : "")
+            : $"<b>{OfficeTime.Clock}</b>  {OfficeTime.Day}     {floor.Workers.Count - idle} working   {idle} free" + (waiting > 0 ? $"   <color=#F0A83C>{waiting} need your approval</color>" : "")
               + (floor.WithoutSeat > 0 ? $"   {floor.WithoutSeat} without a desk" : "");
     }
 
@@ -235,7 +263,7 @@ public class BossHud : MonoBehaviour
             var info = boss.LookingAt.Info;
             Card($"{info.name}  <size=70%><color=#646D75>{info.role}</color></size>",
                 $"{StatusText.Marked(info)}   {StatusText.Short(info.task, 56)}",
-                boss.CanTalk ? "Talk" : boss.CanCall ? "Call over" : "", "Walk closer to talk");
+                boss.CanTalk ? "Talk      <b>E</b>  High five and more" : boss.CanCall ? "Call over" : "", "Walk closer to talk");
         }
         else if (boss.Sips > 0)
         {
@@ -248,6 +276,10 @@ public class BossHud : MonoBehaviour
         else if (boss.HasMug)
         {
             Card("Empty Cup", "", "", "Put it down on a table");
+        }
+        else if (boss.Snack != null)
+        {
+            Card(boss.Snack.Title, "", boss.Snack.Taste);
         }
     }
 

@@ -10,6 +10,8 @@ public class SpeechBubble : MonoBehaviour
     [SerializeField] TMP_Text words;
     [SerializeField] Color normal = new Color(0.05f, 0.07f, 0.09f, 0.82f);
     [SerializeField] Color urgent = new Color(0.5f, 0.28f, 0.03f, 0.92f);
+    [SerializeField] Color inner = new Color(0.93f, 0.95f, 0.98f, 0.9f);
+    [SerializeField] GameObject trail;      // the small circles that lead to a thought
 
     string shown = "";
 
@@ -21,10 +23,23 @@ public class SpeechBubble : MonoBehaviour
         group.alpha = 0f;
     }
 
+    public void Think(string line)
+    {
+        back.color = inner;
+        trail.SetActive(true);
+        Fit($"<i><color=#39424C>{line}</color></i>");
+    }
+
     public void Write(string person, string line, bool isUrgent)
     {
         back.color = isUrgent ? urgent : normal;
-        var next = $"<size=78%><color=#B9C6CE>{person}</color></size>\n{line}";
+        trail.SetActive(false);
+        var next = $"<size=78%><color=#B9C6CE>{person}</color></size>\n<color=#FFFFFF>{line}</color>";
+        Fit(next);
+    }
+
+    void Fit(string next)
+    {
         if (next == shown)
         {
             return;

@@ -7,7 +7,8 @@ using Random = UnityEngine.Random;
 // One employee, standing in for one subagent. Comes in by elevator, sits down, acts
 // out what the subagent is doing, runs errands, visits coworkers, and goes home when
 // dismissed. Whatever they are doing, they stop and face the boss for a conversation.
-[RequireComponent(typeof(Animator), typeof(NavMeshAgent))]
+[RequireComponent(typeof(Animator), typeof(NavMeshAgent), typeof(BodyLanguage))]
+[RequireComponent(typeof(Tumble))]
 public class Worker : MonoBehaviour, ISpeaker
 {
     [Header("Sitting")]
@@ -26,6 +27,7 @@ public class Worker : MonoBehaviour, ISpeaker
     [Header("Parts")]
     [SerializeField] AudioSource typing;
     [SerializeField] AudioSource steps;
+    [SerializeField] AudioClip thud;
     [SerializeField] Transform[] fingers;
     [SerializeField] Face face;
     [SerializeField] Badge badge;
@@ -95,30 +97,49 @@ public class Worker : MonoBehaviour, ISpeaker
     float nextSip;
     string gesture = "";
     float gestureUntil;
+    BodyLanguage body;
+    HandReach palms;
+    Tumble tumble;
+    float struckUntil = float.NegativeInfinity;
+    float duckSince = float.NegativeInfinity;
+    bool onFloor;           // sitting there after a fall
+    bool reported;          // told the server that they are at their desk
+    BossTouch touch;        // a handshake, a hug and so on with the boss, while it lasts
+    float comeClose;
+    float thoughtSince = float.NegativeInfinity;
     Vector3 lookPoint;
     Transform boss;     // the eyes
     BossController bossSelf;
+    Transform skull;
 
     public AgentInfo Info { get; private set; }
     public string Line => Time.time < lineUntil ? line : "";
+    public string Thought => Time.time < thoughtSince + 14f ? Info.thought : "";
     public string Name => Info.name;
     public bool Urgent => Info.state == "waiting";
     public string Role => Info.role;
     public string SeatName => home != null ? home.Label : "Reception";
     public bool IsSecretary => home == null;
     public bool AtPost => post != null && Wanted() == "desk" && (transform.position - post.position).sqrMagnitude < 0.3f;
-    public bool CanMeet => Info.state == "idle" && Info.where.Length == 0 && Info.activity != "serve" && !leaving && meeting == null && home != null;
+    public bool CanMeet => !leaving && meeting == null && home != null && Info.state != "arriving";
+    public bool IsDown => tumble.Down || onFloor;
+    public bool FollowsBoss => Info.where == "follow";
     public bool AtMeeting => meeting != null && seat == meeting && IsSeated;
     public bool InMeeting => meeting != null;
     public DeskScreen ActiveScreen => meetingLaptop != null ? meetingLaptop.GetComponentInChildren<DeskScreen>()
         : seat != null ? seat.Screen : null;
     public bool IsSeated => seated > 0.95f;
-    public Vector3 HeadPosition => animator.GetBoneTransform(HumanBodyBones.Head).position;
+    public Vector3 HeadPosition => skull.position;
+    public Vector3 Shoulder => animator.GetBoneTransform(HumanBodyBones.RightUpperArm).position;
     public event Action<Worker> Left;
 
     void Awake()
     {
         animator = GetComponent<Animator>();
+        skull = animator.GetBoneTransform(HumanBodyBones.Head);
+        body = GetComponent<BodyLanguage>();
+        palms = new HandReach(animator);
+        tumble = GetComponent<Tumble>();
         walker = GetComponent<NavMeshAgent>();
         walker.enabled = false;
         walker.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
@@ -169,6 +190,10 @@ public class Worker : MonoBehaviour, ISpeaker
         if (info.say != Info.say)
         {
             Say(info.say);
+        }
+        if (info.thought.Length > 0 && info.thought != Info.thought)
+        {
+            thoughtSince = Time.time;
         }
         Info = info;
         if (meetingLaptop != null)
@@ -244,6 +269,170 @@ public class Worker : MonoBehaviour, ISpeaker
         gestureUntil = Time.time + seconds;
     }
 
+    // Body language that goes with what they say.
+    public void Express(string what)
+    {
+        if (what.Length == 0 || IsDown)
+        {
+            return;
+        }
+        var free = !IsSeated && !walker.enabled && !mug.gameObject.activeSelf;
+        if (what == "wave" && free)
+        {
+            Gesture("Wave", 2.4f);
+        }
+        else if (what == "shrug" && IsSeated)
+        {
+            Gesture("Shrug", 2.8f);
+        }
+        else
+        {
+            body.Play(what);
+        }
+    }
+
+    // ---- What the boss does to them
+
+    // A handshake, a hug and so on. They turn to the boss, and come a step closer if they stand.
+    public void Touch(BossTouch by, float distance)
+    {
+        touch = by;
+        comeClose = distance;
+        Listen(by != null);
+    }
+
+    public bool FacesBoss
+    {
+        get
+        {
+            var to = boss.position - transform.position;
+            to.y = 0f;
+            return Vector3.Angle(transform.forward, to) < 40f;
+        }
+    }
+
+    // The boss attacks or threatens them. with: bat, gun, aim, miss or swing.
+    public void Struck(string with, Vector3 point, Vector3 direction)
+    {
+        if (leaving || Time.time < struckUntil || IsDown)
+        {
+            return;
+        }
+        var hard = with == "bat" || with == "gun";
+        struckUntil = Time.time + (hard ? 6f : 2.5f);
+        floor.Attacked(this, with);
+        if (hard)
+        {
+            DropEverything();
+            StopAllCoroutines();
+            direction.y = 0f;
+            StartCoroutine(FallOver(point, direction.normalized * (with == "bat" ? 3.4f : 2.8f) + Vector3.up * 1.3f));
+        }
+        else if (with == "aim")
+        {
+            body.Play("hands up");
+            Glance(boss.position, 5f);
+        }
+        else
+        {
+            duckSince = Time.time;
+            Glance(point, 2f);
+        }
+    }
+
+    // Somebody close by gets hurt, or shouts.
+    public void Startle(Vector3 at)
+    {
+        if (!IsDown && !walker.enabled)
+        {
+            duckSince = Time.time;
+        }
+        Glance(at, 5f);
+    }
+
+    void DropEverything()
+    {
+        walker.enabled = false;
+        mug.gameObject.SetActive(false);
+        typing.Pause();
+        steps.Stop();
+        pace = bow = turning = reachGoal = 0f;
+        stepping = together = keepMug = false;
+        nextLine = null;
+        floor.Forget(this);
+        if (closedLaptop != null)
+        {
+            Destroy(closedLaptop);
+            closedLaptop = null;
+        }
+    }
+
+    // Knocked off their feet, or off the chair. They sit up on the floor, and get up again.
+    IEnumerator FallOver(Vector3 point, Vector3 push)
+    {
+        var chair = seated > 0f ? seat : null;
+        seated = 0f;
+        var shape = GetComponent<CapsuleCollider>();
+        shape.enabled = false;
+        tumble.Fall(point, push);
+        yield return new WaitForSeconds(0.45f);
+        steps.PlayOneShot(thud, 0.9f);
+        if (chair != null)
+        {
+            if (chair.Screen != null)
+            {
+                chair.Screen.TurnOff();
+            }
+            chair.Turn = 0f;
+        }
+        for (var time = 0f; time < 3.2f && (time < 1.3f || !tumble.Still); time += Time.deltaTime)
+        {
+            yield return null;
+        }
+
+        var lies = tumble.Position;
+        var place = NavMesh.SamplePosition(new Vector3(lies.x, 0f, lies.z), out var spot, 1.6f, NavMesh.AllAreas) ? spot.position : new Vector3(lies.x, 0f, lies.z);
+        var to = boss.position - place;
+        to.y = 0f;
+        // Not right under the boss's nose.
+        if (to.magnitude < 1.3f && NavMesh.SamplePosition(place - to.normalized * (1.35f - to.magnitude), out spot, 0.4f, NavMesh.AllAreas))
+        {
+            place = spot.position;
+        }
+        tumble.End();
+        onFloor = true;
+        seated = 1f;
+        transform.SetPositionAndRotation(place + Vector3.down * 0.33f, Quaternion.LookRotation(to));
+        Play("Rest", 0f);
+        yield return new WaitForSeconds(1.7f);
+        Play("Move", 1f);
+        yield return Over(1.4f, t =>
+        {
+            seated = 1f - t;
+            bow = Mathf.Sin(Mathf.Sqrt(t) * Mathf.PI) * 38f;
+            transform.position = place + Vector3.down * (0.33f * (1f - t));
+        });
+        bow = 0f;
+        seated = 0f;
+        onFloor = false;
+        shape.enabled = true;
+        LetGo();
+        if (chair != null)
+        {
+            StartCoroutine(Over(0.8f, t => chair.MoveChair(t)));
+        }
+        body.Play("facepalm");
+        for (var time = 0f; time < 5f && !leaving; time += Time.deltaTime)
+        {
+            var toBoss = boss.position - transform.position;
+            toBoss.y = 0f;
+            StandStill(Quaternion.LookRotation(toBoss), Line.Length > 0 ? "Chat" : "Stand");
+            Glance(boss.position);
+            yield return null;
+        }
+        yield return Day(true);
+    }
+
     public void TalkTo(Worker listener, string words)
     {
         Say(words);
@@ -291,30 +480,33 @@ public class Worker : MonoBehaviour, ISpeaker
         }
         if (Info.where.Length > 0)
         {
-            return Info.where == "desk" ? "front" : "wait";
-        }
-        // A few words with the boss change nothing. A real job calls them to their computer.
-        if (Info.state != "idle" && Info.state != "thinking")
-        {
-            EndMeeting();
-            return "desk";
+            return Info.where == "desk" ? "front" : Info.where == "follow" ? "follow" : "wait";
         }
         if (meeting != null)
         {
             return "meeting";
         }
-        switch (Info.activity)
+        // While work goes on by itself, the body may be somewhere else.
+        var doing = Info.errand.Length > 0 ? Info.errand : Info.state == "idle" || Info.state == "thinking" ? Info.activity : "";
+        if (IsSecretary && floor.Meeting && doing != "serve")
+        {
+            return "host";
+        }
+        switch (doing)
         {
             case "coffee":
             case "serve":
             case "join":
             case "plants":
             case "window":
-            case "stretch": return Info.activity;
+            case "stretch": return doing;
             case "visit": return "visit " + Info.partner;
+            case "talk": return walkedOver && Info.partner.Length > 0 ? "visit " + Info.partner : "desk";
             default: return "desk";
         }
     }
+
+    bool walkedOver;        // they stand at somebody's desk
 
     IEnumerator Day(bool alreadyHere)
     {
@@ -356,6 +548,15 @@ public class Worker : MonoBehaviour, ISpeaker
                 case "join":
                     yield return JoinBoss();
                     break;
+                case "follow":
+                    yield return StayWithBoss(task, 1.7f);
+                    break;
+                case "visit boss":
+                    yield return StayWithBoss(task, 1.35f);
+                    break;
+                case "host":
+                    yield return StandAt(floor.HostSpot, "Stand", task);
+                    break;
                 default:
                     yield return task.StartsWith("visit ") ? Visit(task) : TakeBreak(task);
                     break;
@@ -383,6 +584,15 @@ public class Worker : MonoBehaviour, ISpeaker
             if (seat.IsDesk)
             {
                 seat.Screen.Show(Info);
+                if (Info.state != "arriving")
+                {
+                    reported = false;
+                }
+                else if (!reported)
+                {
+                    reported = true;
+                    floor.Server.Did(Info.id, "in");
+                }
             }
             if (Time.time >= fidgetUntil)
             {
@@ -396,7 +606,7 @@ public class Worker : MonoBehaviour, ISpeaker
     IEnumerator SitDownAt(Seat place, Func<bool> cancel)
     {
         yield return GetUp();
-        if (place == meeting && laptopSource != null && closedLaptop == null)
+        if (place == meeting && laptopSource != null && closedLaptop == null && meetingLaptop == null)
         {
             yield return PickUpLaptop();
         }
@@ -408,7 +618,7 @@ public class Worker : MonoBehaviour, ISpeaker
             yield break;
         }
         yield return SitDown();
-        if (place == meeting && laptopSource != null)
+        if (place == meeting && laptopSource != null && meetingLaptop == null)
         {
             if (closedLaptop != null) Destroy(closedLaptop);
             closedLaptop = null;
@@ -549,19 +759,79 @@ public class Worker : MonoBehaviour, ISpeaker
     // Whoever they are in a conversation with, if that person is close by.
     Vector3? Focus()
     {
-        if (listening && boss != null && (Info.state != "working" || Line.Length > 0))
+        if (listening && boss != null || Info.partner == "boss" && BossDistance() < 2.6f || Time.time < answerUntil && BossDistance() < 3.6f)
         {
             return boss.position;
         }
-        if (Info.activity == "talk" || Info.activity == "visit")
+        if (Info.partner.Length > 0)
         {
             var other = floor.Find(Info.partner);
-            if (other != null && (other.transform.position - transform.position).sqrMagnitude < 7f)
+            if (other != null && (other.transform.position - transform.position).sqrMagnitude < (Info.activity == "coffee" ? 9f : 7f))
             {
                 return other.HeadPosition;
             }
         }
         return null;
+    }
+
+    float answerUntil;      // they are in the middle of small talk with the boss
+
+    // Says something to the boss without being in a conversation, and looks up for it.
+    public void Chat(string words)
+    {
+        Say(words);
+        answerUntil = Time.time + 3f + words.Length * 0.06f;
+    }
+
+    // Walks up to the boss and keeps close, for a chat or to be shown something.
+    IEnumerator StayWithBoss(string task, float close)
+    {
+        yield return GetUp();
+        var told = false;
+        while (Wanted() == task)
+        {
+            var distance = BossDistance();
+            // Whoever comes for a chat waits politely while the boss talks with somebody else.
+            var keep = task == "follow" || told || !bossSelf.Busy ? close : 2.6f;
+            if (distance > keep + (told || task == "follow" ? 1f : 0.25f) && Beside(keep, out var place))
+            {
+                var began = boss.position;
+                hurry = task == "follow" && distance > 3.5f;
+                yield return WalkTo(place, () => Wanted() != task || Apart(boss.position, began) > 1.1f || BossDistance() < keep);
+                hurry = false;
+                continue;
+            }
+            if (!told && task != "follow" && keep == close && distance < 2f)
+            {
+                told = true;
+                floor.Server.Did(Info.id, "visit");
+            }
+            var to = boss.position - transform.position;
+            to.y = 0f;
+            StandStill(Quaternion.LookRotation(to), "Stand");
+            yield return null;
+        }
+    }
+
+    bool hurry;
+
+    // A free place on the floor this close to the boss, on the side they come from.
+    bool Beside(float close, out Vector3 place)
+    {
+        var feet = new Vector3(boss.position.x, 0f, boss.position.z);
+        var from = transform.position - feet;
+        from.y = 0f;
+        for (var turn = 0; turn < 7; turn++)
+        {
+            var way = Quaternion.Euler(0f, (turn % 2 == 0 ? 1f : -1f) * ((turn + 1) / 2) * 45f, 0f) * from.normalized;
+            if (NavMesh.SamplePosition(feet + way * close, out var hit, 0.3f, NavMesh.AllAreas))
+            {
+                place = hit.position;
+                return true;
+            }
+        }
+        place = default;
+        return false;
     }
 
     IEnumerator GetUp()
@@ -612,6 +882,7 @@ public class Worker : MonoBehaviour, ISpeaker
         if (errand == "coffee")
         {
             yield return MakeCoffee(spot, () => Wanted() != errand);
+            floor.Server.Did(Info.id, "coffee");
         }
         if (Wanted() == errand)
         {
@@ -782,11 +1053,13 @@ public class Worker : MonoBehaviour, ISpeaker
             yield break;
         }
         floor.Server.Did(Info.id, "visit");
+        walkedOver = true;
         while (Wanted() == task)
         {
             StandStill(transform.rotation, "Stand");
             yield return null;
         }
+        walkedOver = false;
     }
 
     // Where a visitor stands to talk with them.
@@ -883,7 +1156,7 @@ public class Worker : MonoBehaviour, ISpeaker
     IEnumerator WalkTo(Vector3 destination, Func<bool> cancel)
     {
         walker.enabled = true;
-        walker.speed = usualPace * (mug.gameObject.activeSelf ? 0.8f : 1f);     // not to spill it
+        walker.speed = usualPace * (mug.gameObject.activeSelf ? 0.8f : hurry ? 1.6f : 1f);     // not to spill it
         walker.Warp(transform.position);
         walker.SetDestination(destination);
         walker.isStopped = true;
@@ -1138,6 +1411,11 @@ public class Worker : MonoBehaviour, ISpeaker
             Play(gesture == "Shrug" && Time.time < gestureUntil ? "Shrug" : "Rest", fade);
             return;
         }
+        if (Info.errand.Length > 0)
+        {
+            Play("Rest", fade);
+            return;
+        }
         switch (Info.state)
         {
             case "waiting": Play("Wait", fade); return;
@@ -1150,7 +1428,9 @@ public class Worker : MonoBehaviour, ISpeaker
             case "reading":
             case "searching":
             case "browsing":
+            case "read":
             case "browse": Play("Read", fade); return;
+            case "video": Play("Rest", fade); return;
             case "delegating":
             case "tidy": Play("Look Around", fade); return;
             case "ready": Play("Rest", fade); return;
@@ -1175,7 +1455,28 @@ public class Worker : MonoBehaviour, ISpeaker
             Say(nextLine);
         }
 
-        var atWork = IsSeated && !leaving;
+        if (tumble.Down)
+        {
+            return;
+        }
+        if (touch != null && !IsSeated && !walker.enabled && FacesBoss && BossDistance() > comeClose)
+        {
+            var step = boss.position - transform.position;
+            step.y = 0f;
+            transform.position += step.normalized * (1.1f * Time.deltaTime);
+            pace = 0.7f;
+        }
+        // A funny video now and then gets a laugh.
+        if (Info.activity == "video" && IsSeated && Info.state == "idle" && Time.time > nextLaugh)
+        {
+            if (nextLaugh > 0f)
+            {
+                body.Play("laugh");
+            }
+            nextLaugh = Time.time + Random.Range(16f, 45f);
+        }
+
+        var atWork = IsSeated && !leaving && !onFloor;
         if (atWork && pose == "Type" && Time.time > nextFidget)
         {
             Play(Random.value < 0.5f ? "Touch Face" : "Look Around", 0.5f);
@@ -1201,6 +1502,36 @@ public class Worker : MonoBehaviour, ISpeaker
         Sound(isTyping);
         WatchBoss();
         Speak();
+    }
+
+    float nextLaugh;
+
+    // How they feel shows in their face.
+    static float SmileFor(string mood)
+    {
+        switch (mood)
+        {
+            case "amused": return 0.8f;
+            case "happy":
+            case "excited":
+            case "proud":
+            case "grateful":
+            case "fond": return 0.6f;
+            case "relaxed":
+            case "curious": return 0.25f;
+            case "angry":
+            case "hurt":
+            case "sad": return -0.75f;
+            case "annoyed":
+            case "scared":
+            case "stressed":
+            case "nervous":
+            case "guilty": return -0.5f;
+            case "tired":
+            case "bored":
+            case "embarrassed": return -0.2f;
+            default: return 0f;
+        }
     }
 
     static void Ease(ref float value, float target, float speed)
@@ -1242,7 +1573,8 @@ public class Worker : MonoBehaviour, ISpeaker
         var open = saying ? Mathf.Clamp01(Mathf.PerlinNoise(Time.time * 9f, seed) * 1.7f - 0.45f) : 0f;
         talk = Mathf.Lerp(talk, open, 1f - Mathf.Exp(-18f * Time.deltaTime));
         face.Talk = talk;
-        face.Smile = Info.state == "error" || Info.state == "waiting" ? -0.5f : listening || Focus().HasValue || Time.time < greetUntil ? 0.5f : 0f;
+        var mood = SmileFor(Info.mood);
+        face.Smile = Info.state == "error" || Info.state == "waiting" ? -0.5f : mood >= 0f && (listening || Focus().HasValue || Time.time < greetUntil) ? Mathf.Max(0.4f, mood) : mood;
     }
 
     void WatchBoss()
@@ -1274,6 +1606,20 @@ public class Worker : MonoBehaviour, ISpeaker
                 weight = 0.9f;
             }
         }
+        if (AtMeeting && floor.Meeting)
+        {
+            // Look at whoever is talking, and at the slide or the others now and then.
+            var speaker = floor.Speaker;
+            var moment = Mathf.PerlinNoise(seed, Time.time * 0.11f);
+            target = speaker == this ? (moment > 0.36f || boss == null ? boss.position : floor.ScreenPoint)
+                : moment > 0.62f || speaker == null ? floor.ScreenPoint : speaker.HeadPosition;
+            weight = 0.85f;
+        }
+        else if (IsSecretary && floor.Meeting && floor.Speaker != null && floor.Speaker != this)
+        {
+            target = floor.Speaker.HeadPosition;
+            weight = 0.85f;
+        }
         if (Time.time < glanceUntil)
         {
             target = glance;
@@ -1285,6 +1631,11 @@ public class Worker : MonoBehaviour, ISpeaker
             target = focus.Value;
             weight = 0.95f;
         }
+        if (body.LookAway.HasValue)
+        {
+            target = body.LookAway.Value;
+            weight = 0.8f;
+        }
         lookPoint = Vector3.Lerp(lookPoint == Vector3.zero ? target : lookPoint, target, 1f - Mathf.Exp(-5f * Time.deltaTime));
         head = Mathf.Lerp(head, weight, 1f - Mathf.Exp(-4f * Time.deltaTime));
     }
@@ -1293,6 +1644,48 @@ public class Worker : MonoBehaviour, ISpeaker
     {
         animator.SetLookAtWeight(head, 0.08f, 0.85f, 0.7f, 0.55f);
         animator.SetLookAtPosition(lookPoint);
+        Limbs();
+        Duck();
+        body.Hands(animator);
+        if (touch != null)
+        {
+            touch.PoseOther(palms, this);
+        }
+    }
+
+    // Bends down with the hands over the head, for a moment.
+    void Duck()
+    {
+        var t = (Time.time - duckSince) / 1.1f;
+        if (t >= 1f)
+        {
+            return;
+        }
+        var down = Mathf.SmoothStep(0f, 1f, Mathf.Min(t * 7f, (1f - t) * 2.4f));
+        if (seated <= 0f)
+        {
+            foreach (var foot in new[] { AvatarIKGoal.LeftFoot, AvatarIKGoal.RightFoot })
+            {
+                animator.SetIKPositionWeight(foot, down);
+                animator.SetIKPosition(foot, animator.GetIKPosition(foot));
+            }
+            animator.bodyPosition += Vector3.down * (0.24f * down);
+        }
+        animator.bodyRotation = Quaternion.AngleAxis(30f * down, transform.right) * animator.bodyRotation;
+        var top = skull.position + transform.up * 0.1f + transform.forward * 0.06f;
+        Hand(AvatarIKGoal.LeftHand, top - transform.right * 0.11f, transform.rotation * Quaternion.Euler(-70f, 25f, 0f), down);
+        Hand(AvatarIKGoal.RightHand, top + transform.right * 0.11f, transform.rotation * Quaternion.Euler(-70f, -25f, 0f), down);
+    }
+
+    void Limbs()
+    {
+        if (onFloor)
+        {
+            animator.bodyRotation = Quaternion.AngleAxis(bow, transform.right) * animator.bodyRotation;
+            Foot(AvatarIKGoal.LeftFoot);
+            Foot(AvatarIKGoal.RightFoot);
+            return;
+        }
         if (seated <= 0f || seat == null)
         {
             Carry();
@@ -1379,6 +1772,12 @@ public class Worker : MonoBehaviour, ISpeaker
 
     void LateUpdate()
     {
+        if (tumble.Down)
+        {
+            return;
+        }
+        body.Bones();
+        palms.Finish();
         PlaceCarriedLaptop();
         if (mug.gameObject.activeSelf)
         {

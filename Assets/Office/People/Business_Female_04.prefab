@@ -768,6 +768,12 @@ PrefabInstance:
       addedObject: {fileID: 2261498214971715952}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8b073866abe484bf592f695e2d358736, type: 3}
       insertIndex: -1
+      addedObject: {fileID: 3471392847555812620}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8b073866abe484bf592f695e2d358736, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5051642081090747798}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8b073866abe484bf592f695e2d358736, type: 3}
+      insertIndex: -1
       addedObject: {fileID: 8707772418350763387}
   m_SourcePrefab: {fileID: 100100000, guid: 8b073866abe484bf592f695e2d358736, type: 3}
 --- !u!4 &465483888043165767 stripped
@@ -1123,6 +1129,30 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &3471392847555812620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4418839307765688587}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 854200366c76b47e0addaf5954aa3acb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BodyLanguage
+--- !u!114 &5051642081090747798
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4418839307765688587}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e46845176d06f4660a83afaf6f650227, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Tumble
 --- !u!114 &8707772418350763387
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1146,6 +1176,7 @@ MonoBehaviour:
   mouseHand: {x: 0, y: 0.055, z: -0.11}
   typing: {fileID: 4082639888849406867}
   steps: {fileID: 2261498214971715952}
+  thud: {fileID: 8300000, guid: 87525280e73934fa8a055c5403103679, type: 3}
   fingers:
   - {fileID: 7824492402591514500}
   - {fileID: 4416099604432245798}

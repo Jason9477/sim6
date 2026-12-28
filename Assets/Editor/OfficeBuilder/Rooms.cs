@@ -188,7 +188,7 @@ public static class Rooms
         Put("KitchenCounter", 17.58f, 0, 4.5f, 90);
         Put("KitchenCupboards", 17.73f, 1.95f, 4.5f, 90);
         Put("Fridge", 17.5f, 0, 6.43f, 90);
-        Put("DrinksFridge", 17.59f, 0, 7.4f, 90);
+        Put("SnackFridge", 17.59f, 0, 7.4f, 90);
         Put("Microwave", 17.62f, 0.92f, 3.35f, 90);
         Put("CoffeeMachine", 17.6f, 0.92f, 4.15f, 90);
         for (var i = 0; i < 4; i++)
@@ -204,7 +204,7 @@ public static class Rooms
         {
             Put("Pendant", 14.9f, Building.Height - 1.4f, 3.6f + i);
         }
-        Put("FruitBowl", 14.9f, 0.93f, 5.2f, 30);
+        Put("SnackBowl", 14.9f, 0.93f, 5.2f, 30);
         SmallPlant(14.95f, 0.93f, 3.5f);
         CafeTable(13.5f, 1.5f, 20);
         CafeTable(15.9f, 1.5f, 75);

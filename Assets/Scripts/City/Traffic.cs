@@ -1,7 +1,7 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 // Cars, taxis, vans and buses. They keep their lane and their distance, and stop at red lights.
+// Every car keeps moving; only the ones in view are sent to the GPU.
 public class Traffic : MonoBehaviour
 {
     const float Pull = 1.7f;            // m/s2
@@ -10,6 +10,8 @@ public class Traffic : MonoBehaviour
     const float Headway = 1.3f;         // seconds behind the one in front
     const float Standing = 2.2f;        // metres between two cars in a queue
     const float Haze = 14f;             // metres in which they come and go at the ends of a lane
+    const float Sight = 300f;           // metres from the camera in which cars are drawn
+    const float Glow = 2.5f;            // lamp brightness at full night
 
     struct Lane
     {
@@ -22,22 +24,29 @@ public class Traffic : MonoBehaviour
 
     struct Car
     {
-        public int Lane, Lead, Kind, Slot;
+        public int Lane, Lead, Kind;
         public float At, Speed, Wish, Length;
     }
 
     [HideInInspector] public Crossings crossings;
     [HideInInspector] public Material material;
-    [HideInInspector] public Mesh[] models;
+    [HideInInspector] public Material lamps;            // the lights of the cars, which glow at night
+    [HideInInspector] public Mesh[] models;             // submesh 0 is the body, submesh 1 the lamps
+    [HideInInspector] public Mesh shadow;               // the dark patch under each car
     [HideInInspector] public int[] counts;              // how many of each model
     [HideInInspector] public Vector3[] lanes;           // two each: where it starts and where it ends
     [HideInInspector] public float speed = 12f;
     [HideInInspector] public float stopBefore = 5f;     // from the roadway to the stop line: room for the zebra crossing
 
+    // 0 in daylight, 1 at night: the headlights and tail lights glow.
+    public float Night { get; set; }
+
     Lane[] roads;
     Car[] cars;
     Matrix4x4[][] places;
-    RenderParams look;
+    int[] drawn;
+    RenderParams look, glow;
+    float shownNight;
 
     void Awake()
     {
@@ -58,13 +67,15 @@ public class Traffic : MonoBehaviour
         }
         area.Expand(10f);
         look = new RenderParams(material) { layer = gameObject.layer, worldBounds = area };
+        glow = new RenderParams(lamps) { layer = gameObject.layer, worldBounds = area };
+        drawn = new int[models.Length];
         Fill();
     }
 
     // Mixes the models and spreads them over the lanes. Long lanes get more.
     void Fill()
     {
-        var kinds = new List<int>();
+        var kinds = new System.Collections.Generic.List<int>();
         places = new Matrix4x4[models.Length][];
         for (var kind = 0; kind < models.Length; kind++)
         {
@@ -81,7 +92,6 @@ public class Traffic : MonoBehaviour
         }
 
         cars = new Car[kinds.Count];
-        var slots = new int[models.Length];
         var first = 0;
         var passed = 0f;
         for (var lane = 0; lane < roads.Length; lane++)
@@ -96,9 +106,9 @@ public class Traffic : MonoBehaviour
                 var wish = speed * Random.Range(0.85f, 1.15f);
                 cars[i] = new Car
                 {
-                    Lane = lane, Kind = kind, Slot = slots[kind]++, Lead = i == first ? end - 1 : i - 1,
+                    Lane = lane, Kind = kind, Lead = i == first ? end - 1 : i - 1,
                     At = length * (end - i - Random.Range(0.1f, 0.6f)) / (end - first),
-                    Speed = wish, Wish = wish, Length = models[kind].bounds.size.z
+                    Speed = wish, Wish = wish, Length = models[kind] != null ? models[kind].bounds.size.z : 4.5f
                 };
             }
             first = end;
@@ -108,20 +118,37 @@ public class Traffic : MonoBehaviour
     void Update()
     {
         var time = Mathf.Min(Time.deltaTime, 0.05f);
+        if (Night != shownNight)
+        {
+            shownNight = Night;
+            lamps.SetColor("_EmissionColor", Color.white * (Glow * Night));
+        }
+        var camera = Camera.main;
+        var eye = camera != null ? camera.transform.position : Vector3.zero;
+        var forward = camera != null ? camera.transform.forward : Vector3.forward;
+        for (var kind = 0; kind < drawn.Length; kind++)
+        {
+            drawn[kind] = 0;
+        }
         for (var i = 0; i < cars.Length; i++)
         {
-            Drive(i, time);
+            Drive(i, time, eye, forward);
         }
         for (var kind = 0; kind < models.Length; kind++)
         {
-            if (places[kind].Length > 0)
+            if (drawn[kind] > 0 && models[kind] != null)
             {
-                Graphics.RenderMeshInstanced(look, models[kind], 0, places[kind]);
+                Graphics.RenderMeshInstanced(look, models[kind], 0, places[kind], drawn[kind]);
+                if (shadow != null)
+                {
+                    Graphics.RenderMeshInstanced(look, shadow, 0, places[kind], drawn[kind]);
+                }
+                Graphics.RenderMeshInstanced(glow, models[kind], 1, places[kind], drawn[kind]);
             }
         }
     }
 
-    void Drive(int i, float time)
+    void Drive(int i, float time, Vector3 eye, Vector3 forward)
     {
         ref var car = ref cars[i];
         ref var lead = ref cars[car.Lead];
@@ -150,7 +177,11 @@ public class Traffic : MonoBehaviour
             car.At -= lane.Length;
         }
         var shown = Mathf.SmoothStep(0f, 1f, Mathf.Min(car.At, lane.Length - car.At) / Haze);
-        places[car.Kind][car.Slot] = Matrix4x4.TRS(lane.From + lane.Way * car.At, lane.Facing, Vector3.one * shown);
+        var at = lane.From + lane.Way * car.At;
+        if (shown > 0.01f && CityView.Seen(at, eye, forward, Sight))
+        {
+            places[car.Kind][drawn[car.Kind]++] = Matrix4x4.TRS(at, lane.Facing, Vector3.one * shown);
+        }
     }
 
     // The "intelligent driver model": pull away gently, and brake in time for whoever is in front.

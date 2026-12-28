@@ -90,7 +90,7 @@ public class StudioBrief : MonoBehaviour
                 body.text = string.IsNullOrEmpty(lastMessage) ? "No recent discussion recorded." : lastMessage;
                 break;
         }
-        footer.text = $"{busy} busy   /   {team.Length - busy} available   ·   {System.DateTime.Now:HH:mm}";
+        footer.text = $"{busy} busy   /   {team.Length - busy} available   ·   {OfficeTime.Clock}";
     }
 
     void OnDestroy()

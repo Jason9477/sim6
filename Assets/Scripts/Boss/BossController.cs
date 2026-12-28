@@ -26,6 +26,9 @@ public class BossController : MonoBehaviour
     [SerializeField] float eyeHeight = 1.66f;
     [SerializeField] float sway = 0.018f;
     [SerializeField] float sitSeconds = 0.8f;
+    [SerializeField] float jumpSpeed = 3.3f;
+    [SerializeField] AudioClip jumpSound;
+    [SerializeField] AudioClip landSound;
 
     [Header("View")]
     [SerializeField] float viewAngle = 60f;
@@ -45,6 +48,7 @@ public class BossController : MonoBehaviour
     InputAction move;
     InputAction look;
     InputAction run;
+    InputAction jump;
     InputAction interact;
     InputAction zoom;
     InputAction menu;
@@ -53,6 +57,8 @@ public class BossController : MonoBehaviour
     Vector3 stoodAt;
     Vector3 target;     // where F would land
     float fall;
+    float dip;          // the knees give a little on landing
+    float airborne;
     float stride;
     float pitch;
     float turned;       // while seated, how far the head is turned from straight ahead
@@ -73,6 +79,8 @@ public class BossController : MonoBehaviour
     readonly Collider[] around = new Collider[8];
 
     public bool HasMug => mug >= 0;
+    public Snack Snack { get; private set; }     // never together with the mug
+    public bool HandsFull => HasMug || Snack != null;
     public int Sips => mug;
 
     // Whoever the boss is in a conversation with. Walking and looking stop meanwhile.
@@ -82,6 +90,13 @@ public class BossController : MonoBehaviour
     // A conversation, the computer or the menu has the mouse and keyboard.
     public bool MeetingTyping { get; private set; }
     public bool Busy => Paused || AtComputer || Partner != null || MeetingTyping;
+
+    // The list of things to do with somebody is open, so the number keys belong to it.
+    public bool Choosing { get; set; }
+
+    // A handshake or a hug: the boss keeps facing that person, and steps up to them.
+    public Worker Facing { get; set; }
+    public float FacingDistance { get; set; }
 
     public void SetMeetingTyping(bool typing)
     {
@@ -106,6 +121,7 @@ public class BossController : MonoBehaviour
         move = actions.FindAction("Player/Move", true);
         look = actions.FindAction("Player/Look", true);
         run = actions.FindAction("Player/Sprint", true);
+        jump = actions.FindAction("Player/Jump", true);
         interact = actions.FindAction("Player/Interact", true);
         zoom = actions.FindAction("UI/RightClick", true);
         menu = actions.FindAction("UI/Cancel", true);
@@ -175,6 +191,7 @@ public class BossController : MonoBehaviour
     }
 
     public void TakeMug(int sips) => mug = sips;
+    public void HoldSnack(Snack snack) => Snack = snack;
 
     public int GiveMug()
     {
@@ -199,7 +216,7 @@ public class BossController : MonoBehaviour
         {
             Called?.Invoke(LookingAt);
         }
-        else if (Thing != null)
+        else if (Thing != null && (Snack == null || Thing.Prompt(this).Length > 0))
         {
             Reached?.Invoke(target);
             Thing.Use(this);
@@ -209,6 +226,10 @@ public class BossController : MonoBehaviour
             mug--;
             steps.pitch = 1f;
             steps.PlayOneShot(sipSound, 0.6f);
+            Sipped?.Invoke();
+        }
+        else if (Snack != null)
+        {
             Sipped?.Invoke();
         }
         else if (Sitting != null)
@@ -293,7 +314,12 @@ public class BossController : MonoBehaviour
         }
         var free = !Busy;
         var steer = free ? move.ReadValue<Vector2>() : Vector2.zero;
-        if (free)
+        if (Facing != null)
+        {
+            steer = Vector2.zero;
+            LookToward(Facing.HeadPosition + Vector3.down * 0.16f);
+        }
+        else if (free)
         {
             Turn(look.ReadValue<Vector2>());
         }
@@ -364,8 +390,29 @@ public class BossController : MonoBehaviour
     void Walk(Vector2 input, bool running)
     {
         var wish = Vector3.ClampMagnitude(transform.right * input.x + transform.forward * input.y, 1f) * (running ? runSpeed : walkSpeed);
+        if (Facing != null)
+        {
+            var to = Facing.transform.position - transform.position;
+            to.y = 0f;
+            wish = to.magnitude > FacingDistance ? to.normalized * 1.2f : Vector3.zero;
+        }
         velocity = Vector3.Lerp(velocity, wish, 1f - Mathf.Exp(-9f * Time.deltaTime));
-        fall = body.isGrounded ? -1f : fall - 9.8f * Time.deltaTime;
+        var grounded = body.isGrounded;
+        if (grounded && airborne > 0.25f)
+        {
+            dip = Mathf.Min(0.16f, airborne * 0.2f);
+            steps.pitch = 1f;
+            steps.PlayOneShot(landSound, 0.7f);
+        }
+        airborne = grounded ? 0f : airborne + Time.deltaTime;
+        dip = Mathf.Lerp(dip, 0f, 1f - Mathf.Exp(-7f * Time.deltaTime));
+        fall = grounded ? -1f : fall - 9.8f * Time.deltaTime;
+        if (grounded && !Busy && Facing == null && jump.WasPressedThisFrame())
+        {
+            fall = jumpSpeed;
+            steps.pitch = 1f;
+            steps.PlayOneShot(jumpSound, 0.5f);
+        }
         body.Move((velocity + Vector3.up * fall) * Time.deltaTime);
         if (transform.position.y < -3f)
         {
@@ -375,14 +422,14 @@ public class BossController : MonoBehaviour
         Speed = new Vector2(body.velocity.x, body.velocity.z).magnitude;
         var before = stride;
         stride += Speed * Time.deltaTime / Mathf.Lerp(0.78f, 1.05f, Mathf.InverseLerp(walkSpeed, runSpeed, Speed));
-        if (Mathf.Floor(stride) > Mathf.Floor(before) && Speed > 0.5f && stepSounds.Length > 0)
+        if (Mathf.Floor(stride) > Mathf.Floor(before) && Speed > 0.5f && airborne < 0.1f && stepSounds.Length > 0)
         {
             steps.pitch = UnityEngine.Random.Range(0.92f, 1.08f);
             steps.PlayOneShot(stepSounds[UnityEngine.Random.Range(0, stepSounds.Length)], running ? 0.8f : 0.5f);
         }
         var amount = Mathf.Clamp(Speed / walkSpeed, 0f, 1.5f) * sway;
         var breath = Mathf.Sin(Time.time * 1.5f) * 0.003f;
-        var bob = new Vector3(Mathf.Cos(stride * Mathf.PI) * amount * 0.6f, eyeHeight + breath - Mathf.Abs(Mathf.Sin(stride * Mathf.PI)) * amount, 0f);
+        var bob = new Vector3(Mathf.Cos(stride * Mathf.PI) * amount * 0.6f, eyeHeight + breath - Mathf.Abs(Mathf.Sin(stride * Mathf.PI)) * amount - dip, 0f);
         head.localPosition = Vector3.Lerp(head.localPosition, bob, 1f - Mathf.Exp(-14f * Time.deltaTime));
     }
 
