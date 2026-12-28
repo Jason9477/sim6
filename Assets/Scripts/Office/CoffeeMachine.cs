@@ -51,6 +51,10 @@ public class CoffeeMachine : Usable
 
     public override void Use(BossController boss)
     {
+        if (Running || user != null)
+        {
+            return;
+        }
         if (Ready)
         {
             Take();

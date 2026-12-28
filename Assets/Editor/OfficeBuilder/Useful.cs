@@ -94,6 +94,23 @@ public static class Useful
         return Guest(chair, chair.GetComponentInChildren<SitPlace>());
     }
 
+    // The chairs in the snack room roll back a little when somebody sits down.
+    public static Seat[] Cafe(Transform office)
+    {
+        return office.GetComponentsInChildren<Transform>().Where(t => t.name == "CafeChair").ToArray().Select(chair =>
+        {
+            foreach (var part in chair.GetComponentsInChildren<Transform>())
+            {
+                GameObjectUtility.SetStaticEditorFlags(part.gameObject, 0);
+            }
+            var place = Life.Point(chair.parent, "Cafe Seat", chair.position, chair.eulerAngles.y);
+            var seat = Wire.Set(place.gameObject.AddComponent<Seat>(), ("label", "Snack Room"), ("isDesk", false), ("chair", chair),
+                ("pulledIn", 0f), ("pushedOut", -0.3f), ("approach", new Vector3(0.6f, 0, 0.05f)));
+            Wire.Set(chair.GetComponentInChildren<SitPlace>(), ("shared", seat));
+            return seat;
+        }).ToArray();
+    }
+
     static Seat Guest(Transform piece, SitPlace sit)
     {
         var place = Life.Point(piece, "Seat", new Vector3(sit.transform.position.x, 0, sit.transform.position.z), piece.eulerAngles.y + 180f);

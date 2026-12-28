@@ -65,7 +65,15 @@ public static class StatusText
 
     public static string Short(string words, int most)
     {
-        words = words.Replace('\n', ' ');
+        words = (words ?? "").Replace('\n', ' ');
         return words.Length <= most ? words : words.Substring(0, most - 1) + "\u2026";
+    }
+
+    public static string Updated(AgentInfo info)
+    {
+        if (info.updatedAt <= 0) return "No update yet";
+        var seconds = System.Math.Max(0, System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() - info.updatedAt);
+        return seconds < 60 ? "Updated just now" : seconds < 3600
+            ? $"Updated {(int)(seconds / 60)} min ago" : $"Updated {(int)(seconds / 3600)} h ago";
     }
 }

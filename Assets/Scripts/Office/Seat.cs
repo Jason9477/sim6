@@ -28,6 +28,7 @@ public class Seat : MonoBehaviour
     public Transform Mouse => mouse;
     public Transform Gaze => gaze;
     public DeskScreen Screen => screen;
+    public GameObject LaptopTemplate => laptop;
     public Worker Occupant { get; private set; }
 
     // Degrees the chair is swivelled away from the table.
@@ -55,7 +56,8 @@ public class Seat : MonoBehaviour
     public void Take(Worker worker)
     {
         Occupant = worker;
-        SetLaptop(true);
+        // Meeting laptops arrive with their owners. The seat copy is a placement template.
+        SetLaptop(false);
         if (nameplate != null)
         {
             nameplate.font = OfficeFonts.Text;

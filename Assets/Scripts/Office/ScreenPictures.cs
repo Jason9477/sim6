@@ -24,12 +24,14 @@ public class ScreenPictures : MonoBehaviour
             return;
         }
         var eye = Camera.main.transform;
-        var visible = seats.Where(s => s.Screen.Agent != null && CanSee(eye, s.Gaze))
-            .OrderBy(s => (s.Gaze.position - eye.position).sqrMagnitude).Take(most).ToArray();
+        var visible = floor.Workers.Select(w => w.ActiveScreen).Where(s => s != null && s.Agent != null
+                && CanSee(eye, s.transform))
+            .Distinct().OrderBy(s => (s.transform.position - eye.position).sqrMagnitude)
+            .Take(Mathf.Max(most, 8)).ToArray();
         next = Time.time + secondsBetween;
         if (visible.Length > 0)
         {
-            Fetch(visible[turn++ % visible.Length].Screen);
+            Fetch(visible[turn++ % visible.Length]);
         }
     }
 
@@ -37,13 +39,14 @@ public class ScreenPictures : MonoBehaviour
     {
         // A screen faces the person sitting at it, which is its -Z side.
         var to = screen.position - eye.position;
-        return to.magnitude < range && Vector3.Dot(to, eye.forward) > 0f && Vector3.Dot(to, screen.forward) > 0f;
+        return to.magnitude < Mathf.Max(range, 9f) && Vector3.Dot(to, eye.forward) > 0f && Vector3.Dot(to, screen.forward) > 0f;
     }
 
     async void Fetch(DeskScreen screen)
     {
         busy = true;
         var agent = screen.Agent.id;
+        var revision = screen.Revision;
         var jpeg = await server.Picture(agent);
         busy = false;
         if (this == null)
@@ -54,7 +57,7 @@ public class ScreenPictures : MonoBehaviour
         {
             next = Time.time + 4f;
         }
-        else if (screen.Agent != null && screen.Agent.id == agent)
+        else if (screen != null && screen.Agent != null && screen.Agent.id == agent && screen.Revision == revision)
         {
             screen.ShowPicture(jpeg);
         }

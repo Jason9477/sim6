@@ -66,6 +66,7 @@ public static class Life
         Useful.Seats(office);
         Useful.Taps(office);
         Useful.LightSwitches(office);
+        BlindsBuilder.Build(office);
         var cups = Useful.Cups(office, ignore);
 
         var elevator = Lift(office, peopleMask, ignore);
@@ -77,7 +78,7 @@ public static class Life
         var floor = Wire.Set(systems.gameObject.AddComponent<OfficeFloor>(), ("feed", feed), ("server", server), ("elevator", elevator), ("seats", seats),
             ("spots", Spots(office)), ("women", Staff.Load(true)), ("men", Staff.Load(false)),
             ("secretary", secretary.GetComponent<Worker>()), ("secretaryPost", post),
-            ("waitingSeats", Useful.Waiting(office)), ("frontSeat", Useful.Front(office)), ("guestSpot", Point(systems, "Guest Spot", new Vector3(31.1f, 0, 16.5f), 45f)),
+            ("waitingSeats", Useful.Waiting(office)), ("frontSeat", Useful.Front(office)), ("cafeSeats", Useful.Cafe(office)), ("guestSpot", Point(systems, "Guest Spot", new Vector3(31.1f, 0, 16.5f), 45f)),
             ("coffeeMachine", Useful.Coffee(office)), ("bossCup", cups[0]), ("meetingTable", Find(office, "MeetingTable")));
         Wire.Set(secretary.GetComponent<Receptionist>(), ("floor", floor));
         var air = systems.gameObject.AddComponent<AudioSource>();
@@ -85,10 +86,11 @@ public static class Life
         air.loop = true;
         air.volume = 0.16f;
 
-        foreach (var (name, width, rows, letters) in new[] { ("Boss Wall Screen", 1.905f, 9, 26), ("Meeting Wall Screen", 1.905f, 9, 26), ("Boss Monitor", 0.606f, 9, 26), ("Reception Monitor", 0.606f, 9, 26) })
+        foreach (var (name, width, rows, letters) in new[] { ("Boss Wall Screen", 1.905f, 9, 26), ("Boss Monitor", 0.606f, 9, 26), ("Reception Monitor", 0.606f, 9, 26) })
         {
             Board(Find(office, name), floor, width, rows, letters);
         }
+        MeetingScreenBuilder.Build(Find(office, "Meeting Wall Screen"), floor);
         var computer = Find(office, "Boss Monitor").gameObject;
         var box = computer.AddComponent<BoxCollider>();
         box.center = new Vector3(0, 0.3f, -0.1f);
@@ -101,6 +103,9 @@ public static class Life
         var boss = Boss(office, peopleMask, wallMask, thingMask);
         Wire.Set(systems.gameObject.AddComponent<ScreenPictures>(), ("server", server), ("floor", floor), ("boss", boss), ("seats", seats));
         Hud.Build(office, boss, floor, server, work, wallMask);
+        var top = SitStandDeskBuilder.Build(office);
+        DeskPhoneBuilder.Build(top, floor);
+        DeskLampBuilder.Build(top);
     }
 
     public static Transform Find(Transform office, string name) => office.GetComponentsInChildren<Transform>().First(t => t.name == name);

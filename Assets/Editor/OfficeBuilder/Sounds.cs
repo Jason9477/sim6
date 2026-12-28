@@ -7,7 +7,7 @@ using UnityEngine;
 public static class Sounds
 {
     public const string Folder = "Assets/Office/Audio";
-    const int Rate = 44100;
+    public const int Rate = 44100;
 
     public static AudioClip Load(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{Folder}/{name}.wav");
 
@@ -203,7 +203,7 @@ public static class Sounds
         Save("AirConditioning", sound);
     }
 
-    static void Save(string name, float[] samples)
+    public static void Save(string name, float[] samples)
     {
         var peak = 0.001f;
         foreach (var sample in samples)

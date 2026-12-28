@@ -47,11 +47,13 @@ public class OfficeServer : MonoBehaviour
 
     HttpClient client;
 
-    public string FeedAddress => $"ws://127.0.0.1:{port}/ws?game";
+    int Port => int.TryParse(Environment.GetEnvironmentVariable("OFFICE_SERVER_PORT"), out var value)
+        && value > 0 && value <= 65535 ? value : port;
+    public string FeedAddress => $"ws://127.0.0.1:{Port}/ws?game";
 
     void Awake()
     {
-        client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}"), Timeout = TimeSpan.FromSeconds(20) };
+        client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{Port}"), Timeout = TimeSpan.FromSeconds(20) };
     }
 
     void OnDestroy()
@@ -105,6 +107,10 @@ public class OfficeServer : MonoBehaviour
         }
         return null;
     }
+
+    public Task<string> MeetingSay(string words) => Send("/meeting-say", new Request { text = words });
+    public Task<string> Nearby(string first, string second) =>
+        Send("/nearby", new Request { ids = new[] { first, second } });
 
     // Writes in the company chat. room: a room's id, or an employee's id. Returns what went wrong, or "".
     public async Task<string> Write(string room, string words)
