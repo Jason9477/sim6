@@ -106,7 +106,7 @@ public class BodyLanguage : MonoBehaviour
     // Words said out loud set off a matching gesture, now and then.
     public void Speak(string words)
     {
-        if (string.IsNullOrEmpty(words) || Random.value > 0.7f)
+        if (string.IsNullOrEmpty(words) || Playing || Random.value > 0.7f)
         {
             return;
         }

@@ -8,9 +8,8 @@ public static class AmbienceBuilder
         var owner = new GameObject("Ambience").transform;
         owner.SetParent(root, false);
         var city = Loop(owner, "City");
-        var birds = Loop(owner, "Birdsong");
         var night = Loop(owner, "Night");
-        return Wire.Set(owner.gameObject.AddComponent<Ambience>(), ("city", city), ("birds", birds), ("night", night));
+        return Wire.Set(owner.gameObject.AddComponent<Ambience>(), ("city", city), ("night", night));
     }
 
     static AudioSource Loop(Transform parent, string clip)
