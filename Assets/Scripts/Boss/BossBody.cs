@@ -94,6 +94,13 @@ public class BossBody : MonoBehaviour
             return;
         }
         armed = 0f;
+        if (boss.Page != null)
+        {
+            var sheet = boss.Page;
+            hands.Reach(true, sheet.TransformPoint(new Vector3(0.11f, -0.07f, 0.01f)), Quaternion.LookRotation(sheet.forward - sheet.right * 0.6f, sheet.up), 1f);
+            hands.Reach(false, sheet.TransformPoint(new Vector3(-0.11f, -0.07f, 0.01f)), Quaternion.LookRotation(sheet.forward + sheet.right * 0.6f, sheet.up), 1f);
+            return;
+        }
         if (boss.Snack != null)
         {
             return;     // SnackHand has the hand
@@ -106,6 +113,7 @@ public class BossBody : MonoBehaviour
 
         var sip = Mathf.Sin(Mathf.Clamp01((Time.time - sipSince) / 1.6f) * Mathf.PI);
         var held = view.position + frame * Vector3.Lerp(mugAt, mugAtMouth, sip);
+        held = Vector3.Lerp(boss.TakenAt, held, Mathf.SmoothStep(0f, 1f, (Time.time - boss.TakenSince) / 0.6f));
         var tilt = facing * Quaternion.Euler(-38f * sip, 0f, 0f);
         mug.SetPositionAndRotation(held, tilt * Quaternion.Euler(0f, 90f, 0f));
 

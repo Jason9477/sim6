@@ -80,7 +80,10 @@ public class BossController : MonoBehaviour
 
     public bool HasMug => mug >= 0;
     public Snack Snack { get; private set; }     // never together with the mug
-    public bool HandsFull => HasMug || Snack != null;
+    public Transform Page { get; private set; }  // a printed page, held up to read
+    public bool HandsFull => HasMug || Snack != null || Page != null;
+    public Vector3 TakenAt { get; private set; }     // where the mug changed hands
+    public float TakenSince { get; private set; } = float.NegativeInfinity;
     public int Sips => mug;
 
     // Whoever the boss is in a conversation with. Walking and looking stop meanwhile.
@@ -191,6 +194,25 @@ public class BossController : MonoBehaviour
     }
 
     public void TakeMug(int sips) => mug = sips;
+
+    // Out of somebody's hand, at that point.
+    public void TakeMug(int sips, Vector3 at)
+    {
+        mug = sips;
+        TakenAt = at;
+        TakenSince = Time.time;
+    }
+
+    public void TakePage(Transform page, Vector3 at)
+    {
+        Page = page;
+        page.position = at;
+        page.SetParent(head, true);
+    }
+
+    // The hand goes there, as long as this is called.
+    public void ReachFor(Vector3 point) => Reached?.Invoke(point);
+
     public void HoldSnack(Snack snack) => Snack = snack;
 
     public int GiveMug()
@@ -208,7 +230,12 @@ public class BossController : MonoBehaviour
         {
             return;
         }
-        if (CanTalk)
+        if (Page != null)
+        {
+            Destroy(Page.gameObject);
+            Page = null;
+        }
+        else if (CanTalk)
         {
             StartTalking(LookingAt);
         }
@@ -311,6 +338,13 @@ public class BossController : MonoBehaviour
             CanCall = false;
             Thing = null;
             return;
+        }
+        if (Page != null)
+        {
+            // Up in front of the eyes to read.
+            var ease = 1f - Mathf.Exp(-7f * Time.deltaTime);
+            Page.localPosition = Vector3.Lerp(Page.localPosition, new Vector3(0.02f, -0.03f, 0.34f), ease);
+            Page.localRotation = Quaternion.Slerp(Page.localRotation, Quaternion.Euler(6f, 0f, 0f), ease);
         }
         var free = !Busy;
         var steer = free ? move.ReadValue<Vector2>() : Vector2.zero;
