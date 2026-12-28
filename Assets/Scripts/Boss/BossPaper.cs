@@ -13,11 +13,21 @@ public class BossPaper : MonoBehaviour
     [SerializeField] LayerMask people;
     [SerializeField] LayerMask blocks;
 
+    [SerializeField] AudioSource sound;
+    [SerializeField] AudioClip drop;
+    [SerializeField] OfficeFloor floor;
+
+    BinShot bins;
     InputAction key;
     float next;
 
     void OnEnable()
     {
+        if (bins == null)
+        {
+            bins = gameObject.AddComponent<BinShot>();
+            bins.Scored += OnScored;
+        }
         key = new InputAction("Throw paper", InputActionType.Button, "<Keyboard>/4");
         key.Enable();
     }
@@ -33,6 +43,15 @@ public class BossPaper : MonoBehaviour
         if (key.WasPressedThisFrame() && Time.time > next && !boss.HandsFull && !boss.Busy && !boss.Choosing)
         {
             Throw();
+        }
+    }
+
+    void OnScored(int inARow)
+    {
+        if (inARow > 0)
+        {
+            sound.PlayOneShot(drop);
+            floor.Tell(inARow == 1 ? "In the bin!" : $"In the bin! {inARow} in a row.");
         }
     }
 
@@ -55,7 +74,9 @@ public class BossPaper : MonoBehaviour
         {
             worker.Glance(transform.position, 4f);
             server.Touch(worker.Info.id, "paper");
+            worker.GetComponent<ThrowBack>().Hit(transform, ball);
         };
+        bins.Watch(paper);
         paper.Throw(to, Mathf.Max(0.35f, Vector3.Distance(from, to) / 9f));
     }
 }

@@ -135,7 +135,7 @@ public static class Useful
     }
 
     // A crumpled sheet, for the boss to throw.
-    public static void Paper(BossController boss, OfficeServer server, Transform eyes, LayerMask people, LayerMask blocks)
+    public static void Paper(BossController boss, OfficeServer server, OfficeFloor floor, Transform eyes, LayerMask people, LayerMask blocks)
     {
         var mesh = Object.Instantiate(Shapes.Ball(PaperBall.Radius, 9));
         var points = mesh.vertices;
@@ -152,7 +152,8 @@ public static class Useful
         GameObjectUtility.SetStaticEditorFlags(ball, 0);
         ball.SetActive(false);
         var part = Wire.Set(ball.AddComponent<PaperBall>(), ("people", people), ("blocks", blocks), ("sound", Life.Sound(ball, "PaperRustle", 0.5f, 8f)), ("bounce", Sounds.Load("PaperRustle")));
-        Wire.Set(eyes.gameObject.AddComponent<BossPaper>(), ("boss", boss), ("server", server), ("ball", part), ("people", people), ("blocks", blocks));
+        Wire.Set(eyes.gameObject.AddComponent<BossPaper>(), ("boss", boss), ("server", server), ("ball", part), ("people", people), ("blocks", blocks), ("floor", floor),
+            ("sound", Life.Sound(boss.gameObject, "BinDrop", 0.6f, 9f)), ("drop", Sounds.Load("BinDrop")));
     }
 
     public static CoffeeMachine Coffee(Transform office)
