@@ -106,7 +106,7 @@ public static class Life
         var eyes = boss.GetComponentInChildren<Camera>().transform;
         Useful.Print(office);
         Wire.Set(floor, ("printer", Find(office, "Printer").GetComponent<Printer>()));
-        Useful.Paper(boss, server, eyes, peopleMask, wallMask);
+        Useful.Paper(boss, server, floor, eyes, peopleMask, wallMask);
         var weapons = WeaponBuilder.Build(eyes, boss, floor, peopleMask, wallMask);
         var touch = Wire.Set(boss.gameObject.AddComponent<BossTouch>(), ("boss", boss), ("server", server), ("floor", floor), ("view", eyes),
             ("sound", boss.GetComponent<AudioSource>()), ("clap", Sounds.Load("Clap")));
