@@ -300,29 +300,26 @@ public static class Cityscape
         return ends;
     }
 
-    static Mesh Car(int paint, float length, float height)
+    // Built in the editor by VehicleBuilder; see Tools/City/Build vehicle meshes.
+    static Mesh Vehicle(string name) => Resources.Load<Mesh>("City/Vehicles/" + name);
+
+    // A loop round four streets, with a rounded turn at each crossing.
+    static Vector3[] Loop(float height)
     {
-        return Model(b =>
+        var corner = new[]
         {
-            b.Box(0, V(0,.08f,0), V(1.9f,.12f,length + .1f));
-            b.Box(paint, V(0,.52f,0), V(1.8f,.64f,length));
-            b.Box(7, V(0,.8f + height / 2,-.15f), V(1.58f,height,length * .52f));
-            b.Box(paint, V(0,.82f + height,-.15f), V(1.58f,.1f,length * .52f));
-            foreach (var side in new[] {-1, 1})
-            {
-                b.Box(7, V(side * .88f, .99f, length * .12f), V(.23f, .14f, .24f));
-                b.Box(1, V(side * .907f, .73f, -.45f), V(.035f, .06f, .23f));
-                b.Box(3, V(side * .58f,.62f,length / 2), V(.42f,.16f,.06f));
-                b.Box(5, V(side * .58f,.62f,-length / 2), V(.4f,.15f,.06f));
-                foreach (var end in new[] {-1, 1})
-                {
-                    b.Tree(7, V(side * .88f,.32f,end * length * .31f), V(.23f,.64f,.64f));
-                    b.Tree(1, V(side * 1.01f,.32f,end * length * .31f), V(.035f,.31f,.31f));
-                }
-            }
-            b.Box(0, V(0, .3f, length / 2), V(1.66f, .13f, .1f));
-            b.Box(0, V(0, .3f, -length / 2), V(1.66f, .13f, .1f));
-        });
+            V(CityMap.StreetX(-1), height, CityMap.StreetZ(-1)), V(CityMap.StreetX(2), height, CityMap.StreetZ(-1)),
+            V(CityMap.StreetX(2), height, CityMap.StreetZ(2)), V(CityMap.StreetX(-1), height, CityMap.StreetZ(2))
+        };
+        var points = new Vector3[16];
+        for (var i = 0; i < 4; i++)
+        {
+            points[i * 4] = (corner[(i + 3) % 4] + corner[i]) / 2f;
+            points[i * 4 + 1] = corner[i];
+            points[i * 4 + 2] = corner[i];
+            points[i * 4 + 3] = (corner[i] + corner[(i + 1) % 4]) / 2f;
+        }
+        return points;
     }
 
     static Mesh Person(int coat)
@@ -351,14 +348,20 @@ public static class Cityscape
         var traffic = moving.AddComponent<Traffic>();
         traffic.crossings = signals;
         traffic.material = palette;
-        traffic.models = new[] { Car(3,4.5f,.55f), Car(4,4.6f,.7f), Car(5,4.4f,.55f),
-            Car(6,4.5f,.55f), Car(1,6.2f,1.15f), Car(12,9f,1.55f) };
-        traffic.counts = new[] { 22, 18, 12, 12, 8, 4 };
+        var lamps = OfficeMaterials.Lit();
+        lamps.SetTexture("_BaseMap", palette.GetTexture("_BaseMap"));
+        lamps.SetTexture("_EmissionMap", palette.GetTexture("_BaseMap"));
+        lamps.EnableKeyword("_EMISSION");
+        traffic.lamps = lamps;
+        traffic.models = new[] { Vehicle("hatchback_0"), Vehicle("hatchback_1"), Vehicle("saloon_0"), Vehicle("saloon_1"),
+            Vehicle("suv_0"), Vehicle("suv_1"), Vehicle("van_0"), Vehicle("van_1"), Vehicle("taxi_0"), Vehicle("taxi_1"),
+            Vehicle("bus_0"), Vehicle("bus_1") };
+        traffic.counts = new[] { 11, 11, 9, 9, 6, 6, 6, 6, 4, 4, 2, 2 };
         traffic.lanes = Ends(CityMap.Lanes(CityMap.Reach));
         var walkers = moving.AddComponent<Pedestrians>();
         walkers.crossings = signals;
         walkers.material = palette;
-        walkers.bodies = new[] { Person(4), Person(5), Person(12), Person(11), Person(8), Person(1) };
+        walkers.bodies = new[] { Person(4), Person(5), Person(12), Person(11) };
         walkers.legs = new[] { Model(b =>
         {
             b.Box(12, V(0,-.4f,0), V(.13f,.8f,.15f));
@@ -380,8 +383,8 @@ public static class Cityscape
             for (var i = 0; i < birds.steps; i++)
             {
                 var t = i * Mathf.PI * 2 / birds.steps;
-                ways.Add(V(18.75f + (38 + flock * 9) * Mathf.Cos(t), 2 + flock * 3 + Mathf.Sin(t * 2) * 1.5f,
-                    10.5f + (31 + flock * 7) * Mathf.Sin(t)));
+                ways.Add(V(18.75f + (25 + flock * 12) * Mathf.Cos(t), 2 + flock * 3 + Mathf.Sin(t * 2) * 1.5f,
+                    10.5f + (17 + flock * 10) * Mathf.Sin(t)));
             }
         birds.ways = ways.ToArray();
         MakeAircraft(moving.transform, false);
@@ -419,12 +422,24 @@ public static class Cityscape
         }
         model.AddComponent<MeshFilter>().sharedMesh = body.Finish();
         model.AddComponent<MeshRenderer>().sharedMaterial = palette;
+        if (!helicopter)
+        {
+            var trail = model.AddComponent<TrailRenderer>();
+            trail.time = 12f;
+            trail.startWidth = 0.5f;
+            trail.endWidth = 0.05f;
+            trail.startColor = new Color(1f, 1f, 1f, 0.35f);
+            trail.endColor = new Color(1f, 1f, 1f, 0f);
+            trail.shadowCastingMode = ShadowCastingMode.Off;
+            trail.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+        }
         var flight = path.AddComponent<Aircraft>();
         flight.model = model;
         flight.speed = helicopter ? 18 : 52;
         flight.firstPause = helicopter ? 25 : 50;
+        flight.loop = helicopter;
         flight.routes = helicopter
-            ? new[] { V(-100,14,-16), V(-25,17,-17), V(35,18,-16), V(115,15,-16) }
+            ? Loop(16f)
             : new[] { V(-250,85,-65), V(-100,92,-45), V(120,96,-25), V(260,88,-5) };
         if (helicopter)
         {
