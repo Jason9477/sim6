@@ -300,8 +300,8 @@ public static class Cityscape
         return ends;
     }
 
-    // Built in the editor by VehicleBuilder; see Tools/City/Build vehicle meshes.
-    static Mesh Vehicle(string name) => Resources.Load<Mesh>("City/Vehicles/" + name);
+    // Built in code at runtime, so no editor step is needed.
+    static Mesh Vehicle(string name) => VehicleMeshes.Make(name);
 
     // A loop round four streets, with a rounded turn at each crossing.
     static Vector3[] Loop(float height)
