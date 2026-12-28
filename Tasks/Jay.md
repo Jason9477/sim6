@@ -1,6 +1,8 @@
-# Jay: things on paper
+# Jay: the meeting room and the clocks
 
-Read RULES.md first.
-
-1. A printer in the Corridor or in Studio A, against a wall and out of the way: slim, white, about 0.45 m wide, on a low oak cabinet. F prints: a click, a warm-up hum, then a page slides out smoothly and stays in the tray. The page has a short printed text (the time, and one line from a small list you write). F again takes the page and it goes away.
-2. The whiteboard in both studios: F picks the next drawing with a soft marker squeak: a block diagram of a chip, an e-graph with a few nodes, a small timing diagram, empty. Draw them in code. Look first for the boards that exist already.
+1. Rewrite `Assets/Scripts/Office/MeetingScreen.cs`. Outside a meeting it keeps its pages, but shows the office time instead of the computer's: `OfficeTime.Clock` ("14:20") and `OfficeTime.Day` ("Tuesday"), two public static strings that somebody else is adding. During a meeting (`floor.Meeting`) it is a slide show:
+   - `floor.Slide` (a string, lines: title, then up to four points; empty when nobody shows one) and `floor.Speaker` (a `Worker`, or null), both being added by somebody else. Large title, points that appear one after another, at the bottom the speaker's name, team and a slim line that shows how many have spoken (`floor.Turns`, `floor.TurnsDone`, ints).
+   - Without a slide: the agenda, that is everybody in the meeting by name with their team (`worker.Info.role`), the current speaker marked. `floor.Actions` (a string, one agreed task per line) is shown at the end with the title "Next steps".
+   - Everything is made once by `Assets/Editor/OfficeBuilder/MeetingScreenBuilder.cs`, nothing is created while playing, text never overflows, and pages fade.
+2. `Assets/Scripts/Office/WallClock.cs` and `Assets/Editor/OfficeBuilder/WallClockBuilder.cs`: a round wall clock, 0.34 m, white face, thin metal rim, dark hour and minute hands, a slim red second hand, 12 fine marks. The hands follow `OfficeTime.Minutes` (a public static double, minutes since the first Monday began, running faster than real time; the second hand uses real seconds). `public static void Build(Transform root)` hangs one in each studio, the meeting room, the reception, the corridor and the boss's office, on solid walls (see `Building.cs`), 2.35 m high, and never on glass.
+3. Remove ChatGPT's leftovers from `MeetingScreen`: the quad and the texture that are created in play.

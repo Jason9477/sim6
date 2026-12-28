@@ -1,11 +1,10 @@
-# Kai: the city outside, standing still
+# Kai: the city outside
 
-Read RULES.md first. Look at `Building.City` in `Assets/Editor/OfficeBuilder/Building.cs`: the office is high up in a tower, and outside there are only plain white blocks. It must look like a real modern city by day.
+The view through the glass is the weakest part of the game. It is made while playing by `Assets/Scripts/City/Cityscape.cs` from boxes. Replace it with a city that is built once in the Editor and looks real from the office, which is the 12th floor: the street lies 42 m below.
 
-Write `Assets/Editor/OfficeBuilder/CityBuilder.cs` with one entry, `CityBuilder.Build(Transform root)`, that would replace `Building.City`. Keep the same ground height as today.
-- Street grid with asphalt, lane markings, zebra crossings, sidewalks and trees, down to the street right below our windows.
-- About 60 towers in 8 to 10 different types: glass curtain wall, stone with rows of windows, stepped tops, roof machinery, a few lower buildings with roof gardens. Not all white: glass blue, warm stone, grey, some brick. Facades are textures drawn in code (color, smoothness and normal), with floors 3.6 m high, so that the sizes are right.
-- Farther buildings simpler, fading into light haze.
-- Under 400,000 triangles and under 40 draw calls together, everything static.
-
-Also write a small static class `Assets/Scripts/City/CityMap.cs` with the center lines of the lanes, the sidewalks and the ground height. Jack uses it for traffic, so write it first.
+- `Assets/Editor/City/CityBuilder.cs`, `public static void Build(Transform root)`, with as many helper files next to it as you like. Meshes are saved as assets and joined per block, so that the whole city needs fewer than 60 draw calls. Use `CityMap` for where streets, pavements and buildings are, and keep its public members, because traffic and pedestrians use them.
+- Three rings. Near (up to 120 m): 12 to 18 buildings in 5 types with real depth: window frames set back 0.25 m, ledges, a ground floor with shop fronts and awnings, roofs with parapets, air conditioning, water tanks, stairs and gardens. Middle (to 350 m): simpler fronts whose windows come from a texture. Far (to 900 m): a skyline of towers of different heights that fades into the haze.
+- Windows need variety: draw facade textures in code (base colour, smoothness, and a second one for lit windows at night), 1024 px, tiling, 5 types: glass tower, white stone, brick, concrete, dark metal. Per building a slightly different tint. `public Material[] windows` on a small component `CityLights` with `public float Night { get; set; }` that raises the glow of the lit windows and street lamps smoothly (material property, no per-building objects).
+- On the ground: asphalt with lane marks and zebra crossings, kerbs, pavements with slabs, trees with trunks and clustered leaves in two shades, street lamps, benches, bus stop, a small park with paths and a pond, a river or a wide avenue in the distance.
+- Nothing flat and single coloured, nothing that repeats visibly, and no shape that floats. Colours are calm and natural.
+- Delete `Cityscape.cs` in the end, and say in your report what `OfficeBuild` has to call.

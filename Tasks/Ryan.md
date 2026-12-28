@@ -1,7 +1,11 @@
-# Ryan: the snack room
+# Ryan: the bat and the handgun
 
-Read RULES.md first.
+The boss can take a baseball bat (key 2) or a handgun (key 3) in the right hand, 1 is empty hands. It is slapstick: people fall over and get up again, no blood, nobody dies.
 
-1. Fridge with a glass door for the Snack Room: the door swings open and shut with F and a light goes on inside. Script `Fridge.cs`, builder `FridgeBuilder.cs`. Shelves with bottles of water, juice and cans in rows, no brand names.
-2. With the door open, F on a bottle takes it. The boss drinks it, a few sips, then it is empty and gone. Look at how `BossController` and `BossBody` deal with the coffee mug, and keep the two from getting in each other's way. Make the few changes that those files need.
-3. Fruit bowl on the snack counter: F takes an apple, and the boss eats it.
+- `Assets/Scripts/Boss/BossWeapons.cs`: a MonoBehaviour on the camera. Fields: `BossController boss`, `OfficeFloor floor`, `Transform bat`, `Transform gun`, `Light flash`, `AudioSource sound`, `AudioClip swing, thump, shot, click`, `LayerMask people`, `LayerMask blocks`, `Material hole`. `public enum Kind { None, Bat, Gun }`, `public Kind Held { get; private set; }`, `public Transform Grip` (where the right hand is, or null), `public event Action Changed`.
+- Read keys and mouse through an `InputActionMap` made in code in `Awake` and disposed in `OnDestroy`. Nothing happens while `boss.Busy`, or while the boss sits. A weapon cannot be held together with a mug: call `boss.GiveMug()` first.
+- Bat: left click swings it, 0.4 s: back a little, across the view, and on. In the middle of the swing a sphere cast (0.35 m wide, 1.9 m far) on `people`. A hit calls `worker.Struck("bat", point, direction)` and thumps; if somebody is only within 2.4 m in front, `worker.Struck("swing", ...)`.
+- Gun: left click shoots, at most three times a second: kick, flash for one frame or two, a small dark hole (pooled quads, 24 at most) where it meets a wall. A ray of 40 m on `people | blocks`. A hit is `Struck("gun", ...)`; if the shot passes within 1.2 m of somebody, that person gets `Struck("miss", ...)`. Aiming at the same person closer than 6 m for 0.7 s gives `Struck("aim", ...)`, once per person until the gun has pointed elsewhere for 5 s.
+- The weapon hangs from the camera at the lower right, sways a little when walking, and moves in and out from below when changing.
+- `Assets/Editor/OfficeBuilder/WeaponBuilder.cs`: `public static BossWeapons Build(Transform camera, BossController boss, OfficeFloor floor, LayerMask people, LayerMask blocks)`: both models made with `Piece`/`Shapes` (light ash bat 0.84 m with a dark grip; a matte dark pistol 0.19 m with slide, barrel, trigger guard and grip lines), without colliders or static flags, wired with `Wire.Set`. Sounds: `Sounds.Load("BatSwing")`, `"BatThump"`, `"GunShot"`, `"GunClick"` (Tina makes them).
+- `Worker.Struck(string with, Vector3 point, Vector3 direction)` is being added by somebody else; use it as if it were there.

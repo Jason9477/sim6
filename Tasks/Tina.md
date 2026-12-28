@@ -1,9 +1,11 @@
-# Tina: evening
+# Tina: how the office sounds
 
-Read RULES.md first.
+Our sounds are made in code, see `Assets/Editor/OfficeBuilder/Sounds.cs` (`Save`, `Bell`, `Step`, `Air`). Write `Assets/Editor/OfficeBuilder/MoreSounds.cs` with `public static void Build()` that saves these as short, natural sounds at the same volume level as the others:
 
-The office only knows day today. Add a calm evening.
+- `BatSwing` (a soft whoosh, 0.35 s), `BatThump` (a dull thud with a wooden knock), `GunShot` (a sharp crack, a low thump and a short room echo, 0.9 s), `GunClick`, `BodyFall` (a soft thud with cloth), `Jump`, `Land`.
+- `City` (a 12 s seamless loop heard through closed windows: low traffic, now and then a faraway horn), `Birdsong` (10 s loop, sparse), `Night` (12 s loop: very quiet hum and faint crickets).
+- `Murmur1` to `Murmur3`: 6 s loops of soft, unintelligible talking from another room, made from filtered pulses with a speech rhythm, with no words. `Clap`.
+- `Assets/Scripts/Office/Ambience.cs`: a MonoBehaviour with `AudioSource city, birds, night`, `float window` (how close the boss is to the outer glass, computed from the camera position with the floor plan in RULES.md) and `public float Daylight { get; set; }` (0 at night, 1 in the day). It fades the three smoothly: city louder near the glass, birds only by day, night only when dark.
+- `Assets/Editor/OfficeBuilder/AmbienceBuilder.cs`: `public static Ambience Build(Transform root)`.
 
-1. `Assets/Scripts/Office/DayTime.cs`: one place that knows how light it is outside, from day to evening, and changes it over about 8 seconds: sun, sky, ambient light, exposure, city windows if they exist. Read `Lighting.cs` and `OfficeArt.cs` first. The light in the rooms is baked, so be clear in your report about what follows and what does not, and find an honest way that still looks right.
-2. A wall panel by the door of the Boss Office: F changes between Day and Evening, with a soft click.
-3. In the evening the desk lamps matter: each desk in the studios gets a small lamp like yours on the boss's desk, but without its own real light (glow and a cheap fake light pool on the desk only), switched on while somebody sits there.
+Every sound must be free of clicks: start and end at zero, and loops must join seamlessly.
