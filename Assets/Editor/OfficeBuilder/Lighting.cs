@@ -86,6 +86,7 @@ public static class Lighting
 
         var live = new GameObject("Shadow Lights").transform;
         live.SetParent(root, false);
+        live.gameObject.AddComponent<NearShadows>();
         foreach (var at in ShadowLights)
         {
             var spot = NewLight(live, "Shadow Light", LightType.Spot, new Color(1f, 0.98f, 0.95f), 5f, LightmapBakeType.Mixed);
