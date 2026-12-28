@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 // Gestures for one person: hands (IK), spine and head, on top of the running animation.
@@ -22,6 +23,25 @@ public class BodyLanguage : MonoBehaviour
         { "bow", 2.2f },
         { "hands up", 1.8f },
         { "look away", 2.4f },
+    };
+
+    // What words make someone gesture. The first pattern that matches wins.
+    static readonly (Regex pattern, string gesture)[] Speech =
+    {
+        (new Regex(@"\b(haha|lol|hilarious|funny)\b", RegexOptions.IgnoreCase), "laugh"),
+        (new Regex(@"\b(sorry|ugh|tired|exhausted|again)\b", RegexOptions.IgnoreCase), "sigh"),
+        (new Regex(@"\b(argh|oops|forgot|mistake|broken)\b", RegexOptions.IgnoreCase), "facepalm"),
+        (new Regex(@"\b(no way|never|refuse)\b", RegexOptions.IgnoreCase), "cross arms"),
+        (new Regex(@"\b(no|not|nope|wrong|can't)\b", RegexOptions.IgnoreCase), "shake head"),
+        (new Regex(@"\b(thanks|thank you|yes|sure|agreed|exactly|okay)\b", RegexOptions.IgnoreCase), "nod"),
+        (new Regex(@"\b(great|nice|done|perfect|excellent|good job)\b", RegexOptions.IgnoreCase), "thumbs up"),
+        (new Regex(@"\b(congrats|congratulations|yay|hooray)\b", RegexOptions.IgnoreCase), "clap"),
+        (new Regex(@"\b(high five|nailed it|we did it)\b", RegexOptions.IgnoreCase), "high five"),
+        (new Regex(@"\b(miss you|love you)\b", RegexOptions.IgnoreCase), "hug"),
+        (new Regex(@"\b(this one|that one|over there|look at)\b", RegexOptions.IgnoreCase), "point"),
+        (new Regex(@"\b(whatever|no idea|dunno|don't know|give up)\b", RegexOptions.IgnoreCase), "hands up"),
+        (new Regex(@"\b(awkward|rather not|don't look)\b", RegexOptions.IgnoreCase), "look away"),
+        (new Regex(@"\b(respect|bye)\b", RegexOptions.IgnoreCase), "bow"),
     };
 
     const float Ramp = 0.25f;           // share of a gesture spent easing in and out
@@ -81,6 +101,23 @@ public class BodyLanguage : MonoBehaviour
         startedAt = Time.time;
         endsAt = startedAt + seconds;
         side = Random.value < 0.5f ? -1f : 1f;
+    }
+
+    // Words said out loud set off a matching gesture, now and then.
+    public void Speak(string words)
+    {
+        if (string.IsNullOrEmpty(words) || Random.value > 0.7f)
+        {
+            return;
+        }
+        foreach (var (pattern, name) in Speech)
+        {
+            if (pattern.IsMatch(words))
+            {
+                Play(name);
+                return;
+            }
+        }
     }
 
     // 0 at rest, 1 in the middle of the gesture, easing in and out.

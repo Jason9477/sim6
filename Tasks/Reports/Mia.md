@@ -1,28 +1,23 @@
-# Mia: body language
+# Mia: speech to gesture
 
 ## What it does
-- `Assets/Scripts/Agents/BodyLanguage.cs`, a MonoBehaviour on each person next to `Worker`.
-- `Play(string)` plays one of 14 gestures: nod, shake head, laugh, point, sigh, facepalm, cross arms, clap, thumbs up, high five, hug, bow, hands up, look away. Unknown words do nothing.
-- `Hands(Animator)` is called at the end of `OnAnimatorIK`. It reads each hand goal and weight Worker has just set, and blends towards the gesture and back.
-- `Bones()` is called at the end of `LateUpdate`. It adds small world-space rotations to spine, chest, neck and head (nod dips, shake, laugh shake, sigh, bow, point turn, look-away aim).
-- Hand and bone offsets are scaled from the distance between the two upper arm bones, so tall and short people both work.
-- `Seconds` holds the natural length of each gesture (1.6 to 3.2 s). Each gesture eases in and out over a quarter of its length.
-- `Playing` and `LookAway` are public. `LookAway` is a point for the head to face while looking away or during a facepalm.
+- BodyLanguage.Speak(words) checks what a worker says against a short list of word patterns and plays the matching gesture (laugh, sigh, shake head, nod, thumbs up, clap, point, and so on). The first match wins.
+- It fires on about 70% of lines, so not every line gestures.
+- Worker.Say calls body.Speak(words) once the line is actually shown, so queued lines gesture when they come up. Lines from the server, TalkTo, passing talk and the boss's own orders all go through Say.
+- Nothing else changed. Wave and Shrug still use Worker's own gesture field.
 
-## Changes to Worker.cs
-- `RequireComponent` now also asks for `BodyLanguage`.
-- One field and one line in `Awake` to get it.
-- The old `OnAnimatorIK` body moved to `Pose()` unchanged. The new `OnAnimatorIK` calls `Pose()` and then `body.Hands(animator)`, so `Hands` runs on every path.
-- `body.Bones()` is the last line of `LateUpdate`.
+## Where things stand
+- Code is written, not compiled and not run in Unity.
+- Before this, BodyLanguage.Play was never called anywhere, so no gesture ever played.
 
-## Where it stands
-- Written, committed and pushed. Not compiled or run in Unity.
-- Nothing in Worker calls `Play` yet. Speech and activity do not trigger gestures; that wiring is still to do.
-- `LookAway` is only used inside `BodyLanguage`; Worker's own look-at does not read it.
+## Needs a Unity run
+- Scene compiles: the Regex tuple array and the foreach deconstruction in BodyLanguage.cs.
+- Say a few lines from a worker at their desk and at the meeting table: the right gesture plays, hands and head move smoothly, and it ends after its time.
+- Check that a gesture never leaves hands or head stuck when it stops (Hands and Bones both use the Envelope).
+- Check that the word patterns do not fire on ordinary words (for example "no" inside other words, "bye" in greetings).
+- Check that gestures do not fight the seated typing pose or the coffee mug.
+- Check that the frame cost is fine: Speak runs only when a line starts, nothing per frame.
 
-## Unsure
-- Palm rotation for hand gestures is a guess (a fixed Euler offset per side). Check in Unity that palms face forward.
-- Hand clamp uses a fixed desk line (chest height minus 0.18 m scaled). Check seated gestures for hands going into the desk.
-- Head aim assumes the head bone's forward axis points at the face.
-- Clap and laugh timing are approximate.
-- Chest or spine bones missing on some rigs would throw in `Cache`; not guarded.
+## Unsure about
+- The word list and the 70% chance are guesses; they need tuning by eye.
+- Some gestures (look away, facepalm) also move the head toward a point. Their effect with a worker who is talking to someone is not checked.

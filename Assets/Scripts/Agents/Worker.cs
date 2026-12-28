@@ -278,6 +278,7 @@ public class Worker : MonoBehaviour, ISpeaker
         line = words;
         lineSince = Time.time;
         lineUntil = Time.time + Mathf.Clamp(2.5f + words.Length * 0.065f, 3.5f, 15f);
+        body.Speak(words);
         if (IsSeated && !mug.gameObject.activeSelf && Random.value < 0.4f)
         {
             Gesture("Shrug", 2.8f);
