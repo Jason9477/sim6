@@ -8,6 +8,8 @@ public class Weather : MonoBehaviour
     [SerializeField] WindowRain[] panes;
 
     public Material[] Streets { get; set; } = System.Array.Empty<Material>();
+    public Puddles Puddles { get; set; }
+    public Umbrellas Umbrellas { get; set; }
     public float Clouds { get; private set; }
 
     static readonly int Smoothness = Shader.PropertyToID("_Smoothness");
@@ -15,6 +17,7 @@ public class Weather : MonoBehaviour
 
     float wet;
     float shownWet = -1f;
+    float open;
 
     void Update()
     {
@@ -22,6 +25,15 @@ public class Weather : MonoBehaviour
         Clouds = Mathf.MoveTowards(Clouds, Mathf.Clamp01(falling * 1.6f), Time.deltaTime * 0.12f);
         wet = Mathf.MoveTowards(wet, falling > 0.05f ? 1f : 0f, Time.deltaTime * (falling > 0.05f ? 0.08f : 0.012f));
         rain.Amount = falling;
+        open = Mathf.MoveTowards(open, falling > 0.12f ? 1f : 0f, Time.deltaTime * 0.6f);
+        if (Umbrellas != null)
+        {
+            Umbrellas.Open = open;
+        }
+        if (Puddles != null)
+        {
+            Puddles.Wet = wet;
+        }
         rain.Light = OfficeTime.Daylight;
         foreach (var pane in panes)
         {

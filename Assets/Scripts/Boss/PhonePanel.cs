@@ -36,6 +36,11 @@ public class PhonePanel : MonoBehaviour
     [SerializeField] Button send;
     [SerializeField] CanvasGroup lifePage;
     [SerializeField] TMP_Text life;
+    [SerializeField] Button cameraTab;
+    [SerializeField] CanvasGroup photoPage;
+    [SerializeField] RawImage photo;
+    [SerializeField] Button shutter;
+    [SerializeField] PhonePhoto lens;
 
     [Header("While it is in the pocket")]
     [SerializeField] CanvasGroup pocket;
@@ -48,6 +53,7 @@ public class PhonePanel : MonoBehaviour
     InputAction key;
     string room = "";       // the open chat, or nothing
     bool onLife;
+    bool onCamera;
     string shown = "";
     string news = "";       // the chat of the last message that made it buzz
     float newsUntil;
@@ -72,6 +78,9 @@ public class PhonePanel : MonoBehaviour
         back.onClick.AddListener(OnBack);
         chatsTab.onClick.AddListener(OnBack);
         lifeTab.onClick.AddListener(OnLife);
+        cameraTab.onClick.AddListener(OnCamera);
+        shutter.onClick.AddListener(lens.Take);
+        lens.Taken += Write;
         away.onClick.AddListener(OnAway);
         send.onClick.AddListener(OnSend);
         words.onSubmit.AddListener(OnSubmit);
@@ -87,6 +96,9 @@ public class PhonePanel : MonoBehaviour
         back.onClick.RemoveListener(OnBack);
         chatsTab.onClick.RemoveListener(OnBack);
         lifeTab.onClick.RemoveListener(OnLife);
+        cameraTab.onClick.RemoveListener(OnCamera);
+        shutter.onClick.RemoveListener(lens.Take);
+        lens.Taken -= Write;
         away.onClick.RemoveListener(OnAway);
         send.onClick.RemoveListener(OnSend);
         words.onSubmit.RemoveListener(OnSubmit);
@@ -115,7 +127,7 @@ public class PhonePanel : MonoBehaviour
         if (Time.unscaledTime < newsUntil)
         {
             room = news;
-            onLife = false;
+            onLife = onCamera = false;
         }
         newsUntil = 0f;
         shown = "";
@@ -126,10 +138,18 @@ public class PhonePanel : MonoBehaviour
 
     void OnAway() => boss.TakeOutPhone(false);
 
-    void OnBack()
+    void OnCamera()
     {
         room = "";
         onLife = false;
+        onCamera = true;
+        Write();
+    }
+
+    void OnBack()
+    {
+        room = "";
+        onLife = onCamera = false;
         Write();
     }
 
@@ -137,6 +157,7 @@ public class PhonePanel : MonoBehaviour
     {
         room = "";
         onLife = true;
+        onCamera = false;
         nextLook = 0f;
         Write();
     }
@@ -221,14 +242,27 @@ public class PhonePanel : MonoBehaviour
             return;
         }
         var talking = room.Length > 0;
-        Page(listPage, !talking && !onLife);
+        Page(listPage, !talking && !onLife && !onCamera);
         Page(talkPage, talking);
         Page(lifePage, onLife);
+        Page(photoPage, onCamera);
         back.gameObject.SetActive(talking);
-        chatsTab.interactable = onLife || talking;
+        chatsTab.interactable = onLife || onCamera || talking;
+        cameraTab.interactable = !onCamera;
         lifeTab.interactable = !onLife;
         chatsLabel.text = company.Unread > 0 ? $"Chats  <color=#D9822B>{company.Unread}</color>" : "Chats";
-        if (onLife)
+        if (onCamera)
+        {
+            title.text = "Camera";
+            about.text = lens.Count > 0 ? "Saved in Photos" : "Takes a picture of what you see";
+            photo.enabled = lens.Last != null;
+            photo.texture = lens.Last;
+            if (lens.Last != null)
+            {
+                photo.GetComponent<AspectRatioFitter>().aspectRatio = lens.Last.width / (float)lens.Last.height;
+            }
+        }
+        else if (onLife)
         {
             title.text = "Office Life";
             about.text = "What people are up to besides work";

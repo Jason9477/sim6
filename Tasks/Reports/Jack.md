@@ -1,8 +1,8 @@
-# Jack: street props
+# Jack: Umbrellas
 
-- `StreetProps.cs` puts litter bins, a post box, bicycle stands with three bicycles each, and a news stand on the pavement of the four streets round our block.
-- Everything stands 9 to 11.5 m from the middle of a street, and 12.7 m or more from a crossing (bins and posts at along 23 to 47 m, the kiosk at 14.5 m).
-- One mesh per kind, drawn each frame with `Graphics.RenderMeshInstanced`, with `OfficeMaterials.Lit()` and instancing on. Nothing is allocated per frame.
-- Connect it with one line in `Cityscape.Motion`, after the traffic lights: `moving.AddComponent<StreetProps>();`
-- Not compiled and not tested in Unity: I cannot run Unity here, so please test it before merging.
-- Not sure: the props only avoid the trees and lamps by spacing, not by a check; the bicycle wheels are solid boxes, not rings; and the bikes overlap the stand rail a little.
+- `Assets/Scripts/City/Umbrellas.cs` draws an umbrella over each person who waits at a crossing, in five colours picked at random per person.
+- `Open` (0 to 1, property) sets how far they are open: 0 is furled and small at hand height, 1 is open at 2.1 m. The change is eased with SmoothStep.
+- Drawn with Graphics.RenderMeshInstanced, one call per colour, like CrosswalkWaits. Uses CityView.Seen and Camera.main.
+- Connection: needs `feet`, `facings`, `materials` (five) and `canopy` set by the builder, and `Weather` sets `Open`. The one line needed in CrosswalkWaits is a public getter for each waiter's At and Facing (e.g. `public Vector3[] Feet` and `public Quaternion[] Facings`, filled in Awake). I did not change it.
+- Not sure: the height and the size of the furled canopy are guesses; the canopy mesh must be built with its base at the origin.
+- Not compiled or tested in Unity by me; the code only uses names I checked by reading the files.
