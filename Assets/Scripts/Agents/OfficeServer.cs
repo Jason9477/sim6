@@ -177,19 +177,23 @@ public class OfficeServer : MonoBehaviour
         return null;
     }
 
-    public async Task<LifeLine[]> Life()
+    public async Task<LifeLine[]> Life() => (await Read<LifeLines>("/life", "lines"))?.lines;
+    public async Task<LifeLine[]> Board() => (await Read<LifeLines>("/board", "lines"))?.lines;     // with today's markets
+    public async Task<CardInfo[]> Cards() => (await Read<CardInfos>("/cards", "cards"))?.cards;
+
+    // A list from the server, or null while it cannot be reached: whoever shows it keeps what it has.
+    async Task<T> Read<T>(string path, string field) where T : class
     {
         try
         {
-            using var response = await client.GetAsync("/life");
+            using var response = await client.GetAsync(path);
             if (response.StatusCode == HttpStatusCode.OK)
             {
-                return JsonUtility.FromJson<LifeLines>($"{{\"lines\":{await response.Content.ReadAsStringAsync()}}}").lines;
+                return JsonUtility.FromJson<T>($"{{\"{field}\":{await response.Content.ReadAsStringAsync()}}}");
             }
         }
         catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException || e is ObjectDisposedException || e is ArgumentException)
         {
-            // Offline: the panel keeps what it has.
         }
         return null;
     }

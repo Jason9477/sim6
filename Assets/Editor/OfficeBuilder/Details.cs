@@ -28,6 +28,34 @@ public static class Details
         Studios();
     }
 
+    // An open box with twelve biscuits, for whoever comes for a coffee.
+    static void Biscuits(Vector3 at)
+    {
+        var tray = new Piece("BiscuitBox");
+        tray.Box(Oak, V(0, 0.004f, 0), V(0.2f, 0.008f, 0.27f), 0.003f);
+        tray.Box(Oak, V(0.098f, 0.018f, 0), V(0.006f, 0.036f, 0.27f), 0.002f);
+        tray.Box(Oak, V(-0.098f, 0.018f, 0), V(0.006f, 0.036f, 0.27f), 0.002f);
+        tray.Box(Oak, V(0, 0.018f, 0.132f), V(0.19f, 0.036f, 0.006f), 0.002f);
+        tray.Box(Oak, V(0, 0.018f, -0.132f), V(0.19f, 0.036f, 0.006f), 0.002f);
+        tray.Box(Paper, V(0, 0.0095f, 0), V(0.186f, 0.002f, 0.254f), 0.0005f);
+        var box = Place(tray, "Biscuit Box", at);
+        var one = new Piece("Biscuit");
+        one.Add(Shapes.Cylinder(0.026f, 0.009f, 24), Sand, V(0, 0, 0));
+        var prefab = one.Save(false);
+        var biscuits = new Transform[12];
+        for (var i = 0; i < biscuits.Length; i++)
+        {
+            var biscuit = Stand(prefab, "Biscuit " + (i + 1), at + V((i % 3 - 1) * 0.059f, 0.0115f, (i / 3 - 1.5f) * 0.06f), i * 47f).transform;
+            GameObjectUtility.SetStaticEditorFlags(biscuit.gameObject, 0);
+            biscuit.SetParent(box.transform, true);
+            biscuits[i] = biscuit;
+        }
+        var stand = new GameObject("Stand").transform;
+        stand.SetParent(box.transform, false);
+        stand.SetLocalPositionAndRotation(V(0.72f, -at.y, 0), Quaternion.Euler(0, 270, 0));
+        Wire.Set(box.AddComponent<SnackRound>(), ("biscuits", biscuits), ("stand", stand));
+    }
+
     static GameObject Place(Piece piece, string name, Vector3 at, float yaw = 0f, bool collider = false, bool lightmapped = false)
     {
         return Stand(piece.Save(lightmapped, collider), name, at, yaw);
@@ -358,14 +386,8 @@ public static class Details
             island.Rod(Steel, V(15.2f + Mathf.Cos(turn) * 0.014f, Island + 0.01f, 5.46f + Mathf.Sin(turn) * 0.014f),
                 V(15.2f + Mathf.Cos(turn) * 0.036f, Island + 0.185f, 5.46f + Mathf.Sin(turn) * 0.036f), 0.0035f, 8);
         }
-        island.Add(Shapes.Lathe(36, new Vector2(0, 0), new Vector2(0.07f, 0), new Vector2(0.075f, 0.01f), new Vector2(0.075f, 0.15f), new Vector2(0.06f, 0.17f), new Vector2(0.057f, 0.17f), new Vector2(0.07f, 0.148f), new Vector2(0.07f, 0.008f), new Vector2(0, 0.008f)), Glass, V(15.18f, Island, 4.1f));
-        island.Add(Shapes.Cylinder(0.063f, 0.022f, 32), Oak, V(15.18f, Island + 0.18f, 4.1f));
-        for (var i = 0; i < 9; i++)
-        {
-            var turn = i * 137f * Mathf.Deg2Rad;
-            island.Add(Shapes.Cylinder(0.026f, 0.009f, 20), Sand, V(15.18f + Mathf.Cos(turn) * 0.034f, Island + 0.018f + i * 0.0125f, 4.1f + Mathf.Sin(turn) * 0.034f), V(i * 17 % 24 - 12, 0, i * 11 % 20 - 10));
-        }
         Place(island, "Island Things", Vector3.zero);
+        Biscuits(V(15.12f, Island, 4.0f));
 
         // Napkins, salt and pepper on the small tables.
         var small = new Piece("CafeThings");
