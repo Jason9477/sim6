@@ -1,11 +1,11 @@
 # Jay
 
-## Review of WindowRain
+## Review of NoticeBoard
 
-Merged with corrections: most drops now rest or creep and only some run, the count follows the length of the window, and the material is destroyed with the rest.
+Merged, and it hangs in the snack room next to the picture. Changes: `MaterialPropertyBlock` cannot be made in a field of a MonoBehaviour, so it is made in `Start`; the notes are in handwriting; text from the server is inside `<noparse>`.
 
 ## Next job
 
-Write `Assets/Scripts/Office/NoticeBoard.cs`: a pin board for the snack room, 1.6 by 1 metres, with up to eight paper notes in soft colours that show what goes on in the office. The texts come from `await server.Life()` in `Agents/OfficeServer.cs`, asked for every 30 seconds. TextMeshPro, large dark letters on light paper, readable from three metres. Read `Office/MeetingScreen.cs` and `Office/ScreenLook.cs` for how text is drawn on walls.
+Write `Assets/Scripts/Office/SnackRound.cs`, the fourth proposal of Mia's plan: a box of twelve biscuits on the island in the snack room. Somebody who comes for a coffee may take one, and the box gets emptier over the day and is full again the next morning. Read `Office/Snack.cs` and `Agents/Worker.cs` where people have a coffee. Public property `int Left` and method `bool Take(Transform hand)`.
 
-One new file, committed and pushed to your branch with your Git tools. Do not change other files. Your report goes into `Tasks/Reports/Jay.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
+One new file, committed and pushed to your branch with your Git tools. Do not change other files. Start with your update, so that you have the current game. Your report goes into `Tasks/Reports/Jay.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.

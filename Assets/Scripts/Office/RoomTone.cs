@@ -10,6 +10,7 @@ public class RoomTone : MonoBehaviour
         public string name;
         public Rect floor;      // x and z on the floor plan
         public AudioClip clip;
+        public float loud;      // 1 is as loud as volume says
     }
 
     [SerializeField] Room[] rooms;
@@ -44,7 +45,7 @@ public class RoomTone : MonoBehaviour
         var step = volume * Time.deltaTime / fadeSeconds;
         for (var i = 0; i < tones.Length; i++)
         {
-            var target = rooms[i].floor.Contains(here) ? volume : 0f;
+            var target = rooms[i].floor.Contains(here) ? volume * rooms[i].loud : 0f;
             tones[i].volume = Mathf.MoveTowards(tones[i].volume, target, step);
         }
     }
