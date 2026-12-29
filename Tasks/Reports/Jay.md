@@ -1,10 +1,9 @@
-# Jay: WindowRain
+# Report: NoticeBoard (Jay)
 
-- Adds `Assets/Scripts/Office/WindowRain.cs`, one component per window pane.
-- Up to 300 drops run down the inside of the glass, drawn with one mesh and `Graphics.RenderMeshInstanced`.
-- Set the pane with the serialized fields: `corner` (bottom corner), `across` (bottom edge), `height`, `inside` (into the room).
-- Connection: Kai's `City/Rain.cs` sets `WindowRain.Amount` (0 to 1); the number of drops shown follows it.
-- Not sure: the pane fields have no default position, so each window needs its values set in the scene or by the builder.
-- Not sure: the drops assume the up axis is world Y and the glass is vertical.
-- Not sure: drops are not tied to real rain streaks; they fall at a constant speed and start shown only once Amount rises.
-- Not compiled or tested in Unity.
+- Assets/Scripts/Office/NoticeBoard.cs: a pin board for the snack room with up to eight paper notes, newest first.
+- Every 30 seconds it calls server.Life(); each note shows who, the text (shortened to 90 characters) and the day.
+- When the server is offline, the notes keep what they had.
+- Connection: [SerializeField] OfficeServer server, the notes (TMP_Text[]) and the papers (Renderer[], one per note) are wired in the scene; the papers get soft colours through a MaterialPropertyBlock on "_BaseColor".
+- Not sure: the prefab must have as many papers as notes, and the paper material must be URP Lit, or the colour will not show.
+- Not sure: the board itself is not sized here (1.6 by 1 metres is for the builder).
+- Not compiled, not tested in Unity.
