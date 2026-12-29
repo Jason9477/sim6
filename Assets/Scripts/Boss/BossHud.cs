@@ -265,8 +265,9 @@ public class BossHud : MonoBehaviour
         else if (boss.LookingAt != null)
         {
             var info = boss.LookingAt.Info;
+            var company = info.state == "idle" ? floor.Company.With(info.id) : "";
             Card($"{info.name}  <size=70%><color=#646D75>{info.role}</color></size>",
-                $"{StatusText.Marked(info)}   {StatusText.Short(info.task, 56)}",
+                $"{StatusText.Marked(info)}   {StatusText.Short(company.Length > 0 ? company : info.task, 56)}",
                 boss.CanTalk ? "Talk      <b>E</b>  High five and more" : boss.CanCall ? "Call over" : "", "Walk closer to talk");
         }
         else if (boss.Sips > 0)

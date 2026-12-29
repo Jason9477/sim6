@@ -1,3 +1,13 @@
+# Report: SnackRound (Jay)
+
+- Assets/Scripts/Office/SnackRound.cs: a box of twelve biscuits on the snack-room island; each biscuit is one GameObject in the biscuits array, hidden when taken.
+- Take(Transform hand) removes one biscuit when the hand is within 2.5 metres of the box and the box is not empty; it returns false otherwise.
+- The box refills once per day, when the office day number changes and the hour is 7 or later (OfficeTime).
+- Connection: the coffee code in Agents/Worker.cs does not call Take yet; a worker must call it when they pass with nothing to do.
+- Not sure: the biscuits array must be wired in the scene or the prefab, and its length should match count.
+- Not sure: a worker who walks past with nothing to do is not yet told to stop for a biscuit.
+- Not compiled, not tested in Unity.
+
 # Report: WindowRain (Jay)
 
 RECONSTRUCTED, not verbatim: the original text could not be read back from git history with my tools, so this was rebuilt from a summary of commit 4896363.

@@ -1,8 +1,9 @@
-# Jack: Umbrellas
+# Report: RainWatchers (Jack)
 
-- `Assets/Scripts/City/Umbrellas.cs` draws an umbrella over each person who waits at a crossing, in five colours picked at random per person.
-- `Open` (0 to 1, property) sets how far they are open: 0 is furled and small at hand height, 1 is open at 2.1 m. The change is eased with SmoothStep.
-- Drawn with Graphics.RenderMeshInstanced, one call per colour, like CrosswalkWaits. Uses CityView.Seen and Camera.main.
-- Connection: needs `feet`, `facings`, `materials` (five) and `canopy` set by the builder, and `Weather` sets `Open`. The one line needed in CrosswalkWaits is a public getter for each waiter's At and Facing (e.g. `public Vector3[] Feet` and `public Quaternion[] Facings`, filled in Awake). I did not change it.
-- Not sure: the height and the size of the furled canopy are guesses; the canopy mesh must be built with its base at the origin.
-- Not compiled or tested in Unity by me; the code only uses names I checked by reading the files.
+- Assets/Scripts/Office/RainWatchers.cs: when OfficeTime.Rain goes above 0.2, two or three free people look at the glass for 25 to 45 seconds, then it rests for 90 seconds.
+- Free means idle, ready, no errand, no partner, not talking, not in a meeting, not with the boss, not the secretary, not down.
+- Connect with one line in OfficeFloor.Start: gameObject.AddComponent<RainWatchers>().Initialize(this); and set the glass transforms by hand in the inspector.
+- Not done: people do not walk to the glass; they only turn their heads (Worker.Glance). Walking needs a server errand "window" or a public walk method on Worker.
+- Not done: no talking for a moment at the glass.
+- Not tested: I cannot compile or run Unity here, so this has not been compiled or tested in Unity.
+- Not sure: the glass transforms need to be at eye height, and the trigger is the edge of rain above 0.2.

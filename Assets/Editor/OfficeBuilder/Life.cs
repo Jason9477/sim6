@@ -79,7 +79,7 @@ public static class Life
             ("spots", Spots(office)), ("women", Staff.Load(true)), ("men", Staff.Load(false)),
             ("secretary", secretary.GetComponent<Worker>()), ("secretaryPost", post), ("receptionSeat", ReceptionSeat(office, systems)),
             ("waitingSeats", Useful.Waiting(office)), ("frontSeat", Useful.Front(office)), ("cafeSeats", Useful.Cafe(office)), ("guestSpot", Point(systems, "Guest Spot", new Vector3(31.1f, 0, 16.5f), 45f)),
-            ("coffeeMachine", Useful.Coffee(office)), ("bossCup", cups[0]), ("meetingTable", Find(office, "MeetingTable")), ("meetingScreen", Find(office, "Meeting Wall Screen")), ("hostSpot", HostSpot(office, systems)));
+            ("coffeeMachine", Useful.Coffee(office)), ("biscuits", Find(office, "Biscuit Box").GetComponent<SnackRound>()), ("bossCup", cups[0]), ("meetingTable", Find(office, "MeetingTable")), ("meetingScreen", Find(office, "Meeting Wall Screen")), ("hostSpot", HostSpot(office, systems)));
         var air = systems.gameObject.AddComponent<AudioSource>();
         air.clip = Sounds.Load("AirConditioning");
         air.loop = true;
