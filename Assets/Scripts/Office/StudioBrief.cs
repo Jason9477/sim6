@@ -12,7 +12,9 @@ public class StudioBrief : MonoBehaviour
     Material backing;
     string lastMessage = "";
     float next;
+    int turn, showing;
     int page;
+    ChartView chart;
 
     public void Initialize(OfficeFloor office, string room)
     {
@@ -30,6 +32,7 @@ public class StudioBrief : MonoBehaviour
         title = Words("Title", 0.46f, 0.17f, 1f, ScreenLook.Ink);
         body = Words("Brief", -0.02f, 0.76f, 0.88f, ScreenLook.Ink);
         footer = Words("Footer", -0.49f, 0.11f, 0.6f, ScreenLook.Soft);
+        chart = ChartView.Make(transform, new Vector3(0f, 0.01f, -0.045f), 2.06f, 1.02f, 0.92f);
         floor.Spoken += Spoken;
         floor.Posted += Posted;
     }
@@ -74,6 +77,16 @@ public class StudioBrief : MonoBehaviour
     {
         if (floor == null || body == null || Time.time < next) return;
         next = Time.time + 5f;
+        // The team's figures most of the time, then who is here and what was said.
+        var figures = turn++ % 5 < 3 && OfficeCharts.Current != null ? OfficeCharts.Current.Next(showing, studio == "A" ? "tw" : "us", "game") : null;
+        if (figures != null)
+        {
+            next = Time.time + 12f;
+            showing++;
+        }
+        chart.Show(figures);
+        title.enabled = body.enabled = footer.enabled = figures == null;
+        if (figures != null) return;
         var team = floor.Workers.Where(w => w != null && w.Info.seat.StartsWith(studio)).ToArray();
         var busy = team.Count(w => w.Info.state != "idle");
         title.text = "<b>Studio " + studio + "</b>";
