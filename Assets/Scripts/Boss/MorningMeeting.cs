@@ -30,7 +30,7 @@ public class MorningMeeting : MonoBehaviour
     void Update()
     {
         var day = (int)(OfficeTime.Minutes / DayMinutes);
-        if (askedOn != day && OfficeTime.Hour >= AskAt && !floor.Meeting)
+        if (floor.Connected && askedOn != day && OfficeTime.Hour >= AskAt && !floor.Meeting)
         {
             askedOn = day;
             askedAt = Time.time;
