@@ -536,6 +536,16 @@ public static class Cityscape
         waiting.material = palette;
         waiting.bodies = walkers.bodies;
         waiting.legs = walkers.legs;
+        var umbrellas = moving.AddComponent<Umbrellas>();
+        umbrellas.people = waiting;
+        umbrellas.canopy = Canopy();
+        umbrellas.materials = new[] { Signal(new Color(.08f, .09f, .11f), 0f), Signal(new Color(.12f, .2f, .36f), 0f), Signal(new Color(.62f, .1f, .1f), 0f), Signal(new Color(.86f, .84f, .78f), 0f), Signal(new Color(.16f, .36f, .3f), 0f) };
+        var puddles = moving.AddComponent<Puddles>();
+        if (weather != null)
+        {
+            weather.Umbrellas = umbrellas;
+            weather.Puddles = puddles;
+        }
         var poles = moving.AddComponent<TrafficLights>();
         poles.crossings = signals;
         poles.body = Signal(new Color(.09f, .1f, .11f), 0f);
@@ -546,6 +556,41 @@ public static class Cityscape
         MakeAircraft(moving.transform, true);
         moving.AddComponent<StreetProps>();
         moving.SetActive(true);
+    }
+
+    // An open umbrella with eight ribs: the rim at the origin, the stick below it.
+    static Mesh Canopy()
+    {
+        const int ribs = 8, rings = 4;
+        var points = new List<Vector3>();
+        var triangles = new List<int>();
+        for (var ring = 0; ring <= rings; ring++)
+        {
+            var part = ring / (float)rings;
+            for (var i = 0; i < ribs; i++)
+            {
+                var turn = i * Mathf.PI * 2f / ribs;
+                points.Add(V(Mathf.Cos(turn) * .56f * part, .26f * (1f - part * part), Mathf.Sin(turn) * .56f * part));
+                if (ring == rings) continue;
+                var p = ring * ribs + i;
+                var q = ring * ribs + (i + 1) % ribs;
+                triangles.AddRange(new[] { p, q, q + ribs, p, q + ribs, p + ribs, p, q + ribs, q, p, p + ribs, q + ribs });     // seen from both sides
+            }
+        }
+        var first = points.Count;
+        foreach (var y in new[] { -.95f, .3f })
+            foreach (var corner in new[] { V(.012f, 0f, .012f), V(-.012f, 0f, .012f), V(-.012f, 0f, -.012f), V(.012f, 0f, -.012f) }) points.Add(corner + Vector3.up * y);
+        for (var i = 0; i < 4; i++)
+        {
+            int a = first + i, b = first + (i + 1) % 4;
+            triangles.AddRange(new[] { a, b, b + 4, a, b + 4, a + 4 });
+        }
+        var mesh = new Mesh { name = "Umbrella" };
+        mesh.SetVertices(points);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     static Material Signal(Color color, float glow)

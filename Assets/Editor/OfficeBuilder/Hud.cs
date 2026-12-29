@@ -404,11 +404,30 @@ public static class Hud
         scroll.movementType = ScrollRect.MovementType.Clamped;
         scroll.scrollSensitivity = 30f;
 
+        var camera = PhonePage("Camera Page");
+        var held = Box(camera, "Last Photo", rounded, Control, new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(410, 236), 14);
+        held.gameObject.AddComponent<Mask>();
+        var photo = new GameObject("Picture", typeof(RectTransform)).AddComponent<RawImage>();
+        photo.transform.SetParent(held, false);
+        var fit = photo.gameObject.AddComponent<AspectRatioFitter>();
+        fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        var shutter = Button(camera, rounded, "Take a Photo", Accent, 64, 240);
+        Place((RectTransform)shutter.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-120, -330), new Vector2(120, -266));
+        var flash = Group(root, "Camera Flash");
+        Stretch(flash);
+        flash.gameObject.AddComponent<Image>().color = Color.white;
+        flash.SetAsLastSibling();
+        var flashGroup = flash.GetComponent<CanvasGroup>();
+        flashGroup.alpha = 0f;
+        flashGroup.interactable = flashGroup.blocksRaycasts = false;
+        var lens = Wire.Set(all.gameObject.AddComponent<PhonePhoto>(), ("boss", boss), ("interfaces", root.gameObject.AddComponent<CanvasGroup>()), ("flash", flashGroup));
+
         var tabs = Line(screen, "Tabs", 60);
         Place(tabs, Vector2.zero, new Vector2(1, 0), new Vector2(18, 22), new Vector2(-18, 82));
         var chatsTab = Button(tabs, rounded, "Chats", Control, 58, 0);
         var lifeTab = Button(tabs, rounded, "Office Life", Control, 58, 0);
-        foreach (var tab in new[] { chatsTab, lifeTab })
+        var cameraTab = Button(tabs, rounded, "Camera", Control, 58, 0);
+        foreach (var tab in new[] { chatsTab, lifeTab, cameraTab })
         {
             var colors = tab.colors;
             colors.disabledColor = Chosen;
@@ -430,7 +449,7 @@ public static class Hud
             ("group", all.GetComponent<CanvasGroup>()), ("phone", phone), ("sound", sound), ("buzz", Sounds.Load("PhoneBuzz")), ("time", time), ("title", title), ("about", about),
             ("back", back), ("chatsTab", chatsTab), ("lifeTab", lifeTab), ("chatsLabel", Changing(chatsTab)), ("away", away),
             ("listPage", list.GetComponent<CanvasGroup>()), ("row", row), ("talkPage", talk.GetComponent<CanvasGroup>()), ("log", log), ("words", words), ("send", send),
-            ("lifePage", going.GetComponent<CanvasGroup>()), ("life", life), ("pocket", pocketGroup), ("pocketLabel", pocketLabel));
+            ("lifePage", going.GetComponent<CanvasGroup>()), ("life", life), ("cameraTab", cameraTab), ("photoPage", camera.GetComponent<CanvasGroup>()), ("photo", photo), ("shutter", shutter), ("lens", lens), ("pocket", pocketGroup), ("pocketLabel", pocketLabel));
     }
 
     // A scrolling list down the left side, with one hidden row to copy.

@@ -8,24 +8,25 @@ public class Umbrellas : MonoBehaviour
     const float Sight = 250f;        // metres from the camera in which umbrellas are drawn
     const float Hold = 1.75f;        // metres above the pavement where a furled umbrella is held
     const float Top = 2.1f;          // metres above the pavement where an open canopy sits
-    const float Small = 0.3f;        // size of a furled canopy against an open one
+    const float Small = 0.12f;       // size of a furled canopy against an open one
 
-    [HideInInspector] public Vector3[] feet;          // where each person stands, from CrosswalkWaits
-    [HideInInspector] public Quaternion[] facings;    // which way each person faces, same order as feet
+    [HideInInspector] public CrosswalkWaits people;
     [HideInInspector] public Material[] materials;    // one per colour, five in all
     [HideInInspector] public Mesh canopy;
 
     public float Open { get; set; }
 
+    Vector3[] feet;
+    Quaternion[] facings;
     int[] colour;
     int[] count;
     Matrix4x4[][] places;
     RenderParams[] looks;
 
-    void Awake()
+    void Start()
     {
-        if (feet == null || facings == null || feet.Length == 0 || facings.Length < feet.Length
-            || materials == null || materials.Length < Colours || canopy == null)
+        (feet, facings) = people.Standing();
+        if (feet.Length == 0 || materials == null || materials.Length < Colours || canopy == null)
         {
             enabled = false;
             return;
@@ -49,6 +50,10 @@ public class Umbrellas : MonoBehaviour
 
     void Update()
     {
+        if (Open <= 0.01f)
+        {
+            return;     // put away
+        }
         var camera = Camera.main;
         var eye = camera != null ? camera.transform.position : Vector3.zero;
         var forward = camera != null ? camera.transform.forward : Vector3.forward;
@@ -62,7 +67,7 @@ public class Umbrellas : MonoBehaviour
         {
             if (!CityView.Seen(feet[i], eye, forward, Sight)) continue;
             var c = colour[i];
-            places[c][count[c]++] = Matrix4x4.TRS(feet[i] + Vector3.up * height, facings[i], scale);
+            places[c][count[c]++] = Matrix4x4.TRS(feet[i] + Vector3.up * height + facings[i] * new Vector3(0.14f, 0f, 0.1f), facings[i], scale);
         }
         for (var c = 0; c < Colours; c++)
         {
