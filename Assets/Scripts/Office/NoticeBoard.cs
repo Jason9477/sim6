@@ -26,13 +26,12 @@ public class NoticeBoard : MonoBehaviour
     [SerializeField] Renderer[] papers;   // one per note, in the same order as notes
     [SerializeField] TMP_Text[] notes;
 
-    readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
-
     async void Start()
     {
+        var block = new MaterialPropertyBlock();     // Unity does not allow one before Awake
         for (var i = 0; i < notes.Length; i++)
         {
-            notes[i].font = OfficeFonts.Text;
+            notes[i].font = OfficeFonts.Hand;
             notes[i].color = ScreenLook.Ink;
             block.SetColor(Tint, Paper[i % Paper.Length]);
             papers[i].SetPropertyBlock(block);
@@ -60,8 +59,8 @@ public class NoticeBoard : MonoBehaviour
             if (on)
             {
                 var line = lines[i];
-                notes[i].text = "<b>" + line.who + "</b>\n" + StatusText.Short(line.text, Words)
-                    + "\n<color=" + ScreenLook.SoftHex + "><size=70%>" + line.day + "</size></color>";
+                notes[i].text = "<b>" + line.who + "</b>\n<noparse>" + StatusText.Short(line.text, Words)
+                    + "</noparse>\n<color=" + ScreenLook.SoftHex + "><size=70%>" + line.day + "</size></color>";
             }
         }
     }
