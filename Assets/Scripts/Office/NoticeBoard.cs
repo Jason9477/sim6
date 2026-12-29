@@ -45,7 +45,7 @@ public class NoticeBoard : MonoBehaviour
 
     async Task Refresh()
     {
-        var lines = await server.Life();
+        var lines = await server.Board();
         if (this == null || lines == null)
         {
             return;

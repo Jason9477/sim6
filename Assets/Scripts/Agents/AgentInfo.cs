@@ -114,6 +114,20 @@ public class LifeLine
 }
 
 [Serializable]
+public class CardInfo
+{
+    public string id = "";
+    public string name = "";
+    public string[] lines = Array.Empty<string>();     // such as "Mia: Rest up, we need you."
+}
+
+[Serializable]
+public class CardInfos
+{
+    public CardInfo[] cards = Array.Empty<CardInfo>();
+}
+
+[Serializable]
 public class AgentMessage
 {
     public string type = "";      // snapshot, update, leave, chat, message, meeting, translated, clock, notice
