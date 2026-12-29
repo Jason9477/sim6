@@ -16,12 +16,16 @@ public class Dashboard : MonoBehaviour
     readonly StringBuilder left = new StringBuilder();
     readonly StringBuilder right = new StringBuilder();
     float next;
+    ChartView chart;
+    int turn, showing;
 
     void Start()
     {
         title.font = OfficeFonts.Text;
         list.font = OfficeFonts.Text;
         times.font = OfficeFonts.Text;
+        var area = list.rectTransform.sizeDelta;        // the same card, whatever its size
+        chart = ChartView.Make(list.transform.parent, new Vector3(0f, 0f, list.transform.localPosition.z), area.x, area.y * 1.17f, area.y);
     }
 
     void Update()
@@ -31,6 +35,20 @@ public class Dashboard : MonoBehaviour
             return;
         }
         next = Time.time + 0.5f;
+
+        // Everybody first, then two charts, and so on.
+        var now = (int)(Time.time / PageSeconds);
+        if (now != turn)
+        {
+            turn = now;
+            showing += turn % 4 >= 2 ? 1 : 0;
+            chart.Show(turn % 4 >= 2 && floor.Connected && OfficeCharts.Current != null ? OfficeCharts.Current.Next(showing) : null);
+            title.enabled = list.enabled = times.enabled = !chart.Visible;
+        }
+        if (chart.Visible)
+        {
+            return;
+        }
 
         IReadOnlyList<Worker> workers = floor.Workers;
         var pages = Mathf.Max(1, Mathf.CeilToInt(workers.Count / (float)Rows));
