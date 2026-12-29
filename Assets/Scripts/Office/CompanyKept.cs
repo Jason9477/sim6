@@ -1,46 +1,44 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Who stood and talked with whom, as the employees' agents report it every two seconds.
+// Who has talked with whom in the last office hour. The boss sees it on looking at somebody.
 public class CompanyKept : MonoBehaviour
 {
-    OfficeFloor floor;
-    float nextAsk;
-    readonly Dictionary<string, HashSet<string>> talked = new Dictionary<string, HashSet<string>>();
+    const double Hour = 60;
 
-    public void Initialize(OfficeFloor office) => floor = office;
+    readonly Dictionary<string, Dictionary<string, double>> talked = new Dictionary<string, Dictionary<string, double>>();
 
-    // "With Jay and Tina", or "" when alone.
+    public void Note(Worker one, Worker other)
+    {
+        Of(one)[other.Name] = OfficeTime.Minutes;
+        Of(other)[one.Name] = OfficeTime.Minutes;
+    }
+
+    // Such as "Talked with Jay and Tina", or "" after an hour alone.
     public string With(string id)
     {
-        if (floor == null || !talked.TryGetValue(id, out var others)) return "";
+        if (!talked.TryGetValue(id, out var others))
+        {
+            return "";
+        }
         var names = new List<string>();
         foreach (var other in others)
         {
-            var worker = floor.Find(other);
-            if (worker != null) names.Add(worker.Name);
+            if (OfficeTime.Minutes - other.Value < Hour)
+            {
+                names.Add(other.Key);
+            }
         }
-        var n = names.Count;
-        if (n == 0) return "";
-        if (n == 1) return "With " + names[0];
-        return "With " + string.Join(", ", names.GetRange(0, n - 1)) + " and " + names[n - 1];
+        return names.Count == 0 ? "" : names.Count == 1 ? "Talked with " + names[0]
+            : "Talked with " + string.Join(", ", names.GetRange(0, names.Count - 1)) + " and " + names[names.Count - 1];
     }
 
-    void Update()
+    Dictionary<string, double> Of(Worker worker)
     {
-        if (floor == null || !floor.Connected || Time.time < nextAsk) return;
-        nextAsk = Time.time + 2f;
-        foreach (var w in floor.Everyone)
+        if (!talked.TryGetValue(worker.Info.id, out var others))
         {
-            if (w == null || w.Info == null || w.Info.activity != "talk" || w.Info.partner.Length == 0) continue;
-            Note(w.Info.id, w.Info.partner);
-            Note(w.Info.partner, w.Info.id);
+            talked[worker.Info.id] = others = new Dictionary<string, double>();
         }
-    }
-
-    void Note(string a, string b)
-    {
-        if (!talked.TryGetValue(a, out var set)) talked[a] = set = new HashSet<string>();
-        set.Add(b);
+        return others;
     }
 }

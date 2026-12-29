@@ -1,12 +1,5 @@
-# Report: PhonePhoto (Ryan)
+# Report: ShowPhone (Ryan)
 
-- New file Assets/Scripts/Boss/PhonePhoto.cs, nothing else changed.
-- Take() does nothing unless boss.PhoneOut is true, and ignores a second call while a photo is being taken.
-- It sets the interfaces CanvasGroup to alpha 0, waits for the end of the frame, reads the screen into a texture, and restores the alpha.
-- The PNG goes to Application.persistentDataPath/Photos, named Photo_yyyyMMdd_HHmmss_fff.png.
-- Then the flash CanvasGroup goes from white to clear over flashSeconds, using unscaled time.
-- Connection: it checks BossController.PhoneOut, the same flag PhonePanel uses to show the phone.
-- Unsure: the scene must wire interfaces to the phone root, and flash must be a separate full-screen white CanvasGroup on top.
-- Unsure: ReadPixels on the screen works with URP, but I could not test it in Unity.
-- Unsure: the capture is the whole screen, so the phone frame is hidden only if it is inside interfaces.
-- Not done: nothing calls Take() yet; a key or button still needs to be wired to it.
+It is a new class, Assets/Scripts/Agents/ShowPhone.cs. Begin(Transform other) starts a five-second scene: the holder's PocketPhone is called with Look(), the other person's spine and chest lean forward over one second, the other's BodyLanguage plays "laugh", then the lean eases back. Showing is true while the scene runs.
+Connection: the phone shows only through the PocketPhone that Worker adds to the same object, which needs the person to be free, so the holder must be a Worker with a free hand.
+Not sure: the lean is applied in LateUpdate and the order against Worker's LateUpdate is not known, so the bend may be overwritten or jitter. The phone drops on its own about half a second after the lean ends. Nobody is moved, so "stand close" depends on the placement of the two people. Nothing has been compiled or tested.

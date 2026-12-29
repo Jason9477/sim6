@@ -11,6 +11,7 @@ public class PocketPhone : MonoBehaviour
     Transform phone;
     Material glass;
     Material screen;
+    Transform friend;
     float since = float.NegativeInfinity;
     float nextIdle;
     float weight;
@@ -23,7 +24,18 @@ public class PocketPhone : MonoBehaviour
         Destroy(screen);
     }
 
-    public void Look() => since = Time.time;
+    public void Look()
+    {
+        since = Time.time;
+        friend = null;
+    }
+
+    // Holds it out so that a coworker can see it too.
+    public void Show(Transform coworker)
+    {
+        Look();
+        friend = coworker;
+    }
 
     // free: the right hand has nothing else to do. alone: standing around.
     public void Pose(Animator animator, HandReach hands, Transform head, bool free, bool alone)
@@ -48,6 +60,10 @@ public class PocketPhone : MonoBehaviour
         }
         var eased = Mathf.SmoothStep(0f, 1f, weight);
         var at = head.position + transform.rotation * new Vector3(0.08f, -0.3f, 0.3f);
+        if (friend != null)
+        {
+            at += Vector3.ProjectOnPlane(friend.position - transform.position, Vector3.up).normalized * 0.1f;
+        }
         var face = Quaternion.LookRotation(at - head.position - Vector3.up * 0.05f, Vector3.up);     // the screen towards the eyes
         phone.SetPositionAndRotation(at, face);
         hands.Reach(true, at + face * new Vector3(0f, -0.035f, 0.012f), face * Quaternion.LookRotation(new Vector3(-0.35f, 1f, 0.25f), new Vector3(-1f, -0.35f, 0f)), eased);

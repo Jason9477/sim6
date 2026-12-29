@@ -26,6 +26,7 @@ public class OfficeFloor : MonoBehaviour
     [SerializeField] Seat frontSeat;
     [SerializeField] Transform guestSpot;
     [SerializeField] CoffeeMachine coffeeMachine;
+    [SerializeField] SnackRound biscuits;
     [SerializeField] CupPlace bossCup;
 
     [Header("The snack room")]
@@ -48,6 +49,8 @@ public class OfficeFloor : MonoBehaviour
     public OfficeServer Server => server;
     public Transform GuestSpot => guestSpot;
     public CoffeeMachine CoffeeMachine => coffeeMachine;
+    public SnackRound Biscuits => biscuits;
+    public CompanyKept Company { get; private set; }
     public CupPlace BossCup => bossCup;
     public int WithoutSeat => standby.Count;
     public bool Connected => feed.Connected;
@@ -110,6 +113,9 @@ public class OfficeFloor : MonoBehaviour
         gameObject.AddComponent<PersonalSpace>().Initialize(this);
         gameObject.AddComponent<Greeting>().Initialize(this);
         gameObject.AddComponent<OfficeCharts>().Initialize(this);
+        gameObject.AddComponent<RainWatchers>().Initialize(this);
+        gameObject.AddComponent<DeskCards>().Initialize(this);
+        Company = gameObject.AddComponent<CompanyKept>();
         foreach (var item in transform.root.GetComponentsInChildren<Transform>(true))
         {
             if (item.name != "Whiteboard") continue;
@@ -272,6 +278,9 @@ public class OfficeFloor : MonoBehaviour
     }
 
     // The nearest free place for a break of this kind.
+    public Spot NearestSpot(string activity, Vector3 from) =>
+        spots.Where(s => s.Activity == activity).OrderBy(s => (s.transform.position - from).sqrMagnitude).FirstOrDefault();
+
     public Spot FindSpot(string activity, Vector3 from)
     {
         return spots.Where(s => s.Activity == activity && s.Occupant == null)

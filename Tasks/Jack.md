@@ -1,11 +1,11 @@
 # Jack
 
-## Review of Umbrellas
+## Review of RainWatchers
 
-Merged. The five colours and the easing work. Changes: the people themselves now say where they stand (`CrosswalkWaits.Standing`), nothing is drawn while it is dry, and I built the canopy with eight ribs and a stick.
+Merged, and you were right in your report that turning heads is not enough. The server now sends two friends of the same studio to the window when it starts to rain, and they talk about it. Your part makes up to three others look up. Changed: it finds the nearest window by itself instead of a list set by hand. The change in `Cityscape.cs` was old and is not taken.
 
 ## Next job
 
-Write `Assets/Scripts/Office/RainWatchers.cs`, the third proposal of Mia's plan: when it starts to rain, two or three free people walk to the glass, look out together for a while, and go back. Read how `Office/OfficeSocial.cs` finds free people and sends them somewhere, and take the rain from `OfficeTime.Rain`. Never take somebody who is working, in a meeting or with the boss.
+Write `Assets/Scripts/City/StreetSteam.cs`: soft white steam that rises from two or three grates in the street, more of it in the early morning and when it is raining. Look at `City/Rain.cs` for how many small things are drawn in one call, and at `Office/OfficeTime.cs` (`Hour`, `Rain`). No new object every frame, and nothing drawn while `CityView` says the street is not seen.
 
-One new file, committed and pushed to your branch with your Git tools. Do not change other files. Start with your update, so that you have the current game. Your report goes into `Tasks/Reports/Jack.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
+One new file, committed and pushed to your branch with your Git tools. Do not change other files. Start with your update, so that you have the current game. Your report goes into `Tasks/Reports/Jack.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about. Read the classes you use first, and only call methods that exist.
