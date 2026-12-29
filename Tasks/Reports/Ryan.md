@@ -1,11 +1,12 @@
-# Ryan report
+# Report: PhonePhoto (Ryan)
 
-- BinShot.cs: counts paper balls that come to rest within 0.25 m of an object named "Bin".
-- Bins are found once at Start; no static state.
-- Watch(PaperBall) subscribes to the ball's Landed event; Check runs on landing.
-- Scored(int) fires on every landing: the running streak on a bin, 0 on a miss.
-- Connection: BossPaper must call BinShot.Watch(paper) after Instantiate, which is not yet wired (one line in BossPaper.cs).
-- Not sure: the ball is not moved into the bin, it stays where it landed within 0.25 m.
-- Not sure: a ball that hits a person and then drops to the floor counts as a miss if it lands outside a bin.
-- Not sure: Scored fires with 0 on each miss, so listeners that only want hits must ignore zeros.
-- Not compiled or tested.
+- New file Assets/Scripts/Boss/PhonePhoto.cs, nothing else changed.
+- Take() does nothing unless boss.PhoneOut is true, and ignores a second call while a photo is being taken.
+- It sets the interfaces CanvasGroup to alpha 0, waits for the end of the frame, reads the screen into a texture, and restores the alpha.
+- The PNG goes to Application.persistentDataPath/Photos, named Photo_yyyyMMdd_HHmmss_fff.png.
+- Then the flash CanvasGroup goes from white to clear over flashSeconds, using unscaled time.
+- Connection: it checks BossController.PhoneOut, the same flag PhonePanel uses to show the phone.
+- Unsure: the scene must wire interfaces to the phone root, and flash must be a separate full-screen white CanvasGroup on top.
+- Unsure: ReadPixels on the screen works with URP, but I could not test it in Unity.
+- Unsure: the capture is the whole screen, so the phone frame is hidden only if it is inside interfaces.
+- Not done: nothing calls Take() yet; a key or button still needs to be wired to it.

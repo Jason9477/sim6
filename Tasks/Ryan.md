@@ -1,11 +1,11 @@
 # Ryan
 
-## Review of HeadBob
+## Review of PhonePhoto
 
-Not merged: `BossController` already has a step rhythm and a landing dip (look for `stride` and `dip`), and two of them would add up. The code itself was fine. Search for what exists first.
+Merged: the phone has a Camera page with a shutter button, and the picture shows up there. The interface is hidden and the flash works. Changes: it keeps the last picture and tells the phone when there is a new one.
 
 ## Next job
 
-Write `Assets/Scripts/Boss/PhonePhoto.cs`: while the boss holds the phone, a public method `Take()` hides the interface for one frame, saves what the camera sees as a PNG under `Application.persistentDataPath/Photos`, and shows a short white flash on a CanvasGroup. Read `Boss/PhonePanel.cs` and `Boss/BossController.cs` (`PhoneOut`) first.
+Write `Assets/Scripts/Agents/ShowPhone.cs`, the second proposal of Mia's plan: two people stand close, one holds out a phone, the other leans in and laughs, then both go back. Read `Agents/PocketPhone.cs` and `Agents/BodyLanguage.cs` first. Public method `void Begin(Transform other)` and property `bool Showing`.
 
-One new file, committed and pushed to your branch with your Git tools. Do not change other files. Your report goes into `Tasks/Reports/Ryan.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
+One new file, committed and pushed to your branch with your Git tools. Do not change other files. Start with your update, so that you have the current game. Your report goes into `Tasks/Reports/Ryan.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
