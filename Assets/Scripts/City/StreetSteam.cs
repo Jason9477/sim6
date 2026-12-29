@@ -11,6 +11,7 @@ public class StreetSteam : MonoBehaviour
     const float Fade = 0.2f;                 // full change in five seconds
     const float Margin = CityMap.Road / 2f + CityMap.Corner + 2f;   // keep clear of the crossings
     const float Lift = 0.01f;                // just above the asphalt
+    const float Alpha = 0.5f;                // see-through, so the puffs are soft
 
     static readonly Color Tint = new Color(0.93f, 0.95f, 0.97f);
 
@@ -48,6 +49,15 @@ public class StreetSteam : MonoBehaviour
         mesh = Puff();
         material = OfficeMaterials.Unlit();
         material.enableInstancing = true;
+        material.SetFloat("_Surface", 1f);
+        material.SetFloat("_Blend", 0f);
+        material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        material.SetFloat("_ZWrite", 0f);
+        material.SetOverrideTag("RenderType", "Transparent");
+        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        material.SetShaderPassEnabled("ShadowCaster", false);
+        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         var area = new Bounds(new Vector3(CityMap.StreetX(0) + CityMap.BlockX / 2f, CityMap.Ground + 3f, CityMap.StreetZ(0) + CityMap.BlockZ / 2f),
             new Vector3(CityMap.BlockX + 4f, 8f, CityMap.BlockZ + 4f));
         render = new RenderParams(material)
@@ -85,7 +95,9 @@ public class StreetSteam : MonoBehaviour
         }
         if (!any) return;
 
-        material.color = Tint * Mathf.Lerp(0.3f, 1f, OfficeTime.Daylight);
+        var colour = Tint * Mathf.Lerp(0.3f, 1f, OfficeTime.Daylight);
+        colour.a = Alpha;
+        material.color = colour;
         var level = Mathf.SmoothStep(0f, 1f, shown);
         var time = Time.time;
         var count = 0;
