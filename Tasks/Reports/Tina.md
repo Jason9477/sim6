@@ -1,5 +1,7 @@
 # Tina: RoomSounds
 
+Note: this commit replaced my earlier RoomTone report by mistake. That text is still in commit a052a00, under Tasks/Reports/Tina.md.
+
 - RoomSounds.Build() makes four 8-second loops with Sounds.Save: ToneStudio, ToneMeeting, ToneSnack, ToneCorridor.
 - Air is filtered noise run around the loop twice, as in SocialSounds.Rain, so it joins with no seam.
 - Hums use whole cycles in 8 seconds, so they join too. Keys and cups are placed with wrap-around.
