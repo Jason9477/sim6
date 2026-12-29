@@ -30,6 +30,7 @@ public class OfficeFloor : MonoBehaviour
 
     [Header("The snack room")]
     [SerializeField] Seat[] cafeSeats;
+    [SerializeField] SnackRound snacks;
 
     [Header("Meeting")]
     [SerializeField] Transform meetingTable;
@@ -49,6 +50,7 @@ public class OfficeFloor : MonoBehaviour
     public Transform GuestSpot => guestSpot;
     public CoffeeMachine CoffeeMachine => coffeeMachine;
     public CupPlace BossCup => bossCup;
+    public SnackRound Snacks => snacks;
     public int WithoutSeat => standby.Count;
     public bool Connected => feed.Connected;
 

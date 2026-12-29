@@ -950,6 +950,10 @@ public partial class Worker : MonoBehaviour, ISpeaker
         {
             yield return MakeCoffee(spot, () => Wanted() != errand);
             floor.Server.Did(Info.id, "coffee");
+            if (floor.Snacks != null && Random.value < 0.5f)
+            {
+                floor.Snacks.Take(transform);
+            }
         }
         if (Wanted() == errand)
         {
