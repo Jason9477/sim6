@@ -68,5 +68,17 @@ public class Greeting : MonoBehaviour
         b.Glance(a.HeadPosition, 1.5f);
         a.Express(gesture);
         b.Express(gesture);
+        Chat(a, b);
+    }
+
+    // Sometimes they stop for a few words. The server knows whether they have the time.
+    async void Chat(Worker a, Worker b)
+    {
+        var answer = await floor.Server.Passing(a.Info.id, b.Info.id);
+        if (this != null && a != null && b != null && answer == "" && Flat(a, b) < 4f)
+        {
+            a.StopFor(b);
+            b.StopFor(a);
+        }
     }
 }
