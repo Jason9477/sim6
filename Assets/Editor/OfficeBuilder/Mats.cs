@@ -13,7 +13,7 @@ public static class Mats
     const string Scans = "Assets/ThirdParty/PolyHaven/Textures";
 
     // Building
-    public static Material Wall, WallAccent, Ceiling, Carpet, Oak, OakFloor, Terrazzo, Stone, Marble, Skirting, Grass, Leaves, LeavesDark;
+    public static Material Wall, WallAccent, Ceiling, Carpet, Oak, OakFloor, Terrazzo, Stone, Marble, Skirting, Grass, Leaves, LeavesDark, Foliage, Brass;
     // Furniture
     public static Material White, LightGrey, MidGrey, Charcoal, Strap, Black, Leather, Fabric, Wool, Mesh, Paper, Linen, Sage, Sand;
     // Metal, glass, light
@@ -37,6 +37,13 @@ public static class Mats
         Terrazzo = Lit("Terrazzo", Color.white, 0.76f, 0f, TerrazzoTile(), 3f);
         Skirting = Lit("Skirting", new Color(0.7f, 0.7f, 0.69f), 0.4f, 0f);
         Grass = Lit("Grass", new Color(0.2f, 0.32f, 0.12f), 0.05f, 0f);
+        Brass = Lit("Brass", new Color(0.83f, 0.66f, 0.42f), 0.8f, 1f);
+        Foliage = Lit("Foliage", Color.white, 0.18f, 0f, LeafCards());
+        Cutout(Foliage, 0.4f, true);
+        if (AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/OfficeRuntimeLeaves.mat") == null)
+        {
+            AssetDatabase.CreateAsset(new Material(Foliage), "Assets/Resources/OfficeRuntimeLeaves.mat");     // the city is built while playing
+        }
         Leaves = Lit("Leaves", new Color(0.2f, 0.34f, 0.12f), 0.1f, 0f);
         LeavesDark = Lit("LeavesDark", new Color(0.12f, 0.24f, 0.09f), 0.1f, 0f);
         Normal(WallAccent, "fabric_pattern_05", 0.3f, 0.7f);
@@ -250,6 +257,66 @@ public static class Mats
         importer.sRGBTexture = color;
         importer.anisoLevel = 8;
         importer.wrapMode = TextureWrapMode.Repeat;
+        importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+    }
+
+    // Four twigs full of leaves, each in its own green, on one sheet.
+    static Texture2D LeafCards()
+    {
+        const string path = "Assets/Office/Textures/leaf_cards.png";
+        var made = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (made != null)
+        {
+            return made;
+        }
+        const int size = 1024, half = size / 2;
+        var random = new System.Random(11);
+        float Pick(float from, float to) => Mathf.Lerp(from, to, (float)random.NextDouble());
+        var greens = new[] { new Color(.20f, .33f, .11f), new Color(.27f, .41f, .14f), new Color(.35f, .46f, .17f), new Color(.17f, .30f, .13f) };
+        var pixels = new Color[size * size];
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            var c = greens[(i % size < half ? 0 : 1) + (i / size < half ? 0 : 2)];
+            pixels[i] = new Color(c.r, c.g, c.b, 0f);
+        }
+        for (var tile = 0; tile < 4; tile++)
+        {
+            var middle = new Vector2((tile % 2 + .5f) * half, (tile / 2 + .5f) * half);
+            for (var n = 0; n < 150; n++)
+            {
+                // From the outside to the front, the later ones lighter.
+                var turn = Pick(0f, Mathf.PI * 2f);
+                var at = middle + new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * (Mathf.Sqrt(Pick(0f, 1f)) * half * .37f);
+                var way = turn + Pick(-.9f, .9f);
+                var along = new Vector2(Mathf.Cos(way), Mathf.Sin(way));
+                var across = new Vector2(-along.y, along.x);
+                float length = Pick(26f, 44f), wide = length * Pick(.36f, .5f);
+                var tone = greens[tile] * (Mathf.Lerp(.6f, 1.25f, n / 150f) * Pick(.85f, 1.15f));
+                var reach = Mathf.CeilToInt(length) + 1;
+                for (var y = -reach; y <= reach; y++)
+                {
+                    for (var x = -reach; x <= reach; x++)
+                    {
+                        var u = Vector2.Dot(new Vector2(x, y), along) / length;
+                        var v = Vector2.Dot(new Vector2(x, y), across) / wide;
+                        if (Mathf.Abs(u) > 1f || Mathf.Abs(v) > (1f - u * u) * (1f - .35f * u))
+                        {
+                            continue;
+                        }
+                        var px = Mathf.Clamp((int)at.x + x, tile % 2 * half + 2, (tile % 2 + 1) * half - 3);
+                        var py = Mathf.Clamp((int)at.y + y, tile / 2 * half + 2, (tile / 2 + 1) * half - 3);
+                        var shade = tone * (Mathf.Abs(v) < .07f ? 1.25f : v > 0f ? 1.06f : .9f);
+                        pixels[py * size + px] = new Color(shade.r, shade.g, shade.b, 1f);
+                    }
+                }
+            }
+        }
+        SavePng(pixels, size, size, path, true, true);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.mipMapsPreserveCoverage = true;
+        importer.alphaTestReferenceValue = 0.4f;
+        importer.wrapMode = TextureWrapMode.Clamp;
         importer.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }

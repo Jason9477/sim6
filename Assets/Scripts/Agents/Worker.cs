@@ -101,6 +101,7 @@ public partial class Worker : MonoBehaviour, ISpeaker
     BodyLanguage body;
     Fidgets fidgets;
     HandReach palms;
+    PocketPhone pocketPhone;
     Tumble tumble;
     float struckUntil = float.NegativeInfinity;
     float duckSince = float.NegativeInfinity;
@@ -145,6 +146,7 @@ public partial class Worker : MonoBehaviour, ISpeaker
         tumble = GetComponent<Tumble>();
         walker = GetComponent<NavMeshAgent>();
         gameObject.AddComponent<ThrowBack>();
+        pocketPhone = gameObject.AddComponent<PocketPhone>();
         walker.enabled = false;
         walker.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
         walker.avoidancePriority = Random.Range(35, 66);
@@ -1644,10 +1646,21 @@ public partial class Worker : MonoBehaviour, ISpeaker
         Duck();
         body.Hands(animator);
         PointPose();
+        PhonePose();
         if (touch != null)
         {
             touch.PoseOther(palms, this);
         }
+    }
+
+    // Something arrived on their phone. At the desk they read it on the screen.
+    public void Buzz() => pocketPhone.Look();
+
+    void PhonePose()
+    {
+        var free = seated <= 0f && !onFloor && touch == null && !offering && pointing <= 0f && !mug.gameObject.activeSelf
+            && Line.Length == 0 && walker.velocity.sqrMagnitude < 0.04f && BossDistance() > 1.6f;
+        pocketPhone.Pose(animator, palms, skull, free, Info.partner.Length == 0);
     }
 
     // Bends down with the hands over the head, for a moment.

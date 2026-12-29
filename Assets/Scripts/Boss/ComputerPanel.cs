@@ -15,6 +15,7 @@ public class ComputerPanel : MonoBehaviour
     [SerializeField] OfficeFloor floor;
     [SerializeField] OfficeServer server;
     [SerializeField] OfficeComputer computer;
+    [SerializeField] CompanyChat company;
     [SerializeField] CanvasGroup group;
     [SerializeField] Button peopleTab;
     [SerializeField] Button chatTab;
@@ -51,16 +52,12 @@ public class ComputerPanel : MonoBehaviour
 
     readonly List<ListRow> people = new List<ListRow>();
     readonly List<ListRow> chats = new List<ListRow>();
-    readonly Dictionary<string, double> read = new Dictionary<string, double>();
-    ChatRoom[] rooms;
     Texture2D picture;
     string person = "secretary";
     string room = "all";        // a room's id, or an employee's id before the first private message
     bool onChat;
-    bool loading;
     float nextWrite;
     float nextPicture;
-    float loadAt;
     string shown = "";
 
     void Awake()
@@ -75,9 +72,7 @@ public class ComputerPanel : MonoBehaviour
     void OnEnable()
     {
         boss.ComputerChanged += OnComputer;
-        floor.Posted += OnPosted;
-        floor.Talked += OnTalked;
-        floor.Translated += OnTalked;
+        company.Changed += OnChats;
         peopleTab.onClick.AddListener(OnPeopleTab);
         chatTab.onClick.AddListener(OnChatTab);
         close.onClick.AddListener(OnClose);
@@ -94,9 +89,7 @@ public class ComputerPanel : MonoBehaviour
     void OnDisable()
     {
         boss.ComputerChanged -= OnComputer;
-        floor.Posted -= OnPosted;
-        floor.Talked -= OnTalked;
-        floor.Translated -= OnTalked;
+        company.Changed -= OnChats;
         peopleTab.onClick.RemoveListener(OnPeopleTab);
         chatTab.onClick.RemoveListener(OnChatTab);
         close.onClick.RemoveListener(OnClose);
@@ -119,7 +112,7 @@ public class ComputerPanel : MonoBehaviour
         nextStaff = 0f;
         if (open)
         {
-            Load();
+            company.Load();
         }
         Turn(onChat);
     }
@@ -153,14 +146,6 @@ public class ComputerPanel : MonoBehaviour
     void Update()
     {
         group.alpha = Mathf.MoveTowards(group.alpha, boss.AtComputer ? 1f : 0f, Time.unscaledDeltaTime * 7f);
-        if (rooms == null && floor.Connected && loadAt == 0f)
-        {
-            loadAt = Time.unscaledTime + 1f;
-        }
-        if (loadAt > 0f && Time.unscaledTime > loadAt)
-        {
-            Load();
-        }
         if (!boss.AtComputer)
         {
             return;
@@ -272,7 +257,7 @@ public class ComputerPanel : MonoBehaviour
 
     void OnMessage()
     {
-        room = rooms?.FirstOrDefault(r => r.kind == "direct" && r.person == person)?.id ?? person;
+        room = company.Find(person)?.id ?? person;
         Turn(true);
         words.ActivateInputField();
     }
@@ -313,68 +298,29 @@ public class ComputerPanel : MonoBehaviour
 
     // ---- Company chat
 
-    void OnPosted(AgentMessage posted) => Soon();
-    void OnTalked(Worker who, bool byBoss, string said) => Soon();
-    void Soon() => loadAt = loadAt > 0f ? loadAt : Time.unscaledTime + 0.15f;
-
-    async void Load()
+    void OnChats()
     {
-        loadAt = 0f;
-        if (loading)
-        {
-            Soon();
-            return;
-        }
-        loading = true;
-        var now = await server.Chats();
-        loading = false;
-        if (this == null || now == null)
-        {
-            return;
-        }
-        var first = rooms == null;
-        rooms = now;
-        // A first private message turns an employee into a room.
-        room = rooms.FirstOrDefault(r => r.kind == "direct" && r.person == room)?.id ?? room;
-        foreach (var chat in rooms)
-        {
-            // Whatever was there before the game started is not news.
-            if (first)
-            {
-                read[chat.id] = Last(chat);
-            }
-        }
+        room = company.Find(room)?.id ?? room;      // a first private message turns an employee into a room
         nextWrite = 0f;
         WriteRoom();
-        CountUnread();
-    }
-
-    static double Last(ChatRoom chat) => chat.messages.Length > 0 ? chat.messages[^1].at : 0;
-
-    bool IsNew(ChatRoom chat)
-    {
-        return chat.messages.Length > 0 && chat.messages[^1].who != "boss" && Last(chat) > (read.TryGetValue(chat.id, out var at) ? at : 0);
-    }
-
-    void CountUnread()
-    {
-        computer.Unread = rooms.Count(IsNew);
-        chatTabLabel.text = computer.Unread > 0 ? $"Company Chat  <color=#D9822B>{computer.Unread}</color>" : "Company Chat";
+        computer.Unread = company.Unread;
+        chatTabLabel.text = company.Unread > 0 ? $"Company Chat  <color=#D9822B>{company.Unread}</color>" : "Company Chat";
     }
 
     void WriteChats()
     {
+        var rooms = company.Rooms;
         if (rooms == null)
         {
             return;
         }
         var index = 0;
-        foreach (var chat in rooms.OrderBy(r => r.kind == "group" ? 0 : 1).ThenByDescending(r => r.kind == "group" ? 0 : Last(r)))
+        foreach (var chat in rooms.OrderBy(r => r.kind == "group" ? 0 : 1).ThenByDescending(r => r.kind == "group" ? 0 : CompanyChat.Last(r)))
         {
             var last = chat.messages.Length > 0 ? chat.messages[^1] : null;
             Row(chats, roomRow, index++, OnRoom).Show(chat.id, chat.name,
                 last != null ? $"<noparse>{last.name}: {StatusText.Short(last.text, 34)}</noparse>" : "No messages yet",
-                IsNew(chat) ? "<color=#D9822B>\u25CF</color>" : "", chat.id == room);
+                company.IsNew(chat) ? "<color=#D9822B>\u25CF</color>" : "", chat.id == room);
         }
         foreach (var worker in floor.Everyone.Where(w => rooms.All(r => r.person != w.Info.id)))
         {
@@ -394,26 +340,15 @@ public class ComputerPanel : MonoBehaviour
 
     void WriteRoom()
     {
-        var chat = rooms?.FirstOrDefault(r => r.id == room);
+        var chat = company.Find(room);
         roomName.text = chat != null ? chat.name : floor.Find(room)?.Info.name ?? "";
         roomMembers.text = chat != null && chat.kind == "group" ? string.Join(", ", chat.members) : "Private message";
         var lines = chat?.messages ?? System.Array.Empty<ChatLine>();
         if (chat != null && onChat && boss.AtComputer)
         {
-            read[chat.id] = Last(chat);
+            company.Read(chat);
         }
-        var now = $"{room} {lines.Length} {(lines.Length > 0 ? lines[^1].at : 0)} {lines.Sum(l => l.text.Length)}";
-        if (now == shown)
-        {
-            return;
-        }
-        shown = now;
-        log.Clear();
-        foreach (var line in lines)
-        {
-            var time = System.DateTimeOffset.FromUnixTimeMilliseconds((long)(line.at * 1000)).ToLocalTime().ToString("HH:mm");
-            log.Add(line.who == "boss", line.who == "boss" ? time : $"{line.name}   {time}", line.text);
-        }
+        CompanyChat.Write(log, room, lines, ref shown);
     }
 
     void OnSubmit(string typed) => OnSend();
@@ -426,7 +361,7 @@ public class ComputerPanel : MonoBehaviour
             return;
         }
         words.text = "";
-        var problem = await server.Write(room, typed);
+        var problem = await company.Send(room, typed);
         if (this == null)
         {
             return;
@@ -437,7 +372,6 @@ public class ComputerPanel : MonoBehaviour
             words.text = typed;
             roomMembers.text = $"<color=#D9822B>{problem}</color>";
         }
-        Load();
         words.ActivateInputField();
     }
 
