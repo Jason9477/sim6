@@ -49,6 +49,8 @@ public partial class Worker : MonoBehaviour, ISpeaker
     Animator animator;
     NavMeshAgent walker;
     Seat seat;          // where they sit now
+    public Seat Home => home;
+
     Seat home;          // their own place. The secretary has none, and stands at her post.
     Transform post;
     Seat meeting;       // their chair at the meeting table while one is on
@@ -102,6 +104,9 @@ public partial class Worker : MonoBehaviour, ISpeaker
     Fidgets fidgets;
     HandReach palms;
     PocketPhone pocketPhone;
+    ShowPhone showPhone;
+    float showingUntil;
+    Transform biscuit;      // on its way to the mouth
     Tumble tumble;
     float struckUntil = float.NegativeInfinity;
     float duckSince = float.NegativeInfinity;
@@ -147,6 +152,7 @@ public partial class Worker : MonoBehaviour, ISpeaker
         walker = GetComponent<NavMeshAgent>();
         gameObject.AddComponent<ThrowBack>();
         pocketPhone = gameObject.AddComponent<PocketPhone>();
+        showPhone = gameObject.AddComponent<ShowPhone>();
         walker.enabled = false;
         walker.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
         walker.avoidancePriority = Random.Range(35, 66);
@@ -490,8 +496,29 @@ public partial class Worker : MonoBehaviour, ISpeaker
         {
             TurnTo(listener);
             listener.TurnTo(this);
+            floor.Company.Note(this, listener);
+            if (Random.value < 0.3f)
+            {
+                ShowPhoneTo(listener);
+            }
         }
     }
+
+    // Two people who stand together: one has something on the phone that the other has to see.
+    public bool ShowPhoneTo(Worker other)
+    {
+        if (seated > 0f || other.seated > 0f || HoldsSomething || other.HoldsSomething || Time.time < showingUntil
+            || walker.velocity.sqrMagnitude > 0.04f || (other.transform.position - transform.position).sqrMagnitude > 3.6f)
+        {
+            return false;
+        }
+        showingUntil = Time.time + ShowPhone.Length;
+        pocketPhone.Show(other.transform);
+        other.showPhone.Look(transform);
+        return true;
+    }
+
+    bool HoldsSomething => mug.gameObject.activeSelf || page != null || biscuit != null || reachGoal > 0f;
 
     void TurnTo(Worker other)
     {
@@ -948,6 +975,10 @@ public partial class Worker : MonoBehaviour, ISpeaker
         spot.Occupant = this;
         if (errand == "coffee")
         {
+            if (Random.value < 0.4f)
+            {
+                yield return HaveBiscuit(() => Wanted() != errand);
+            }
             yield return MakeCoffee(spot, () => Wanted() != errand);
             floor.Server.Did(Info.id, "coffee");
         }
@@ -1057,6 +1088,53 @@ public partial class Worker : MonoBehaviour, ISpeaker
 
     // Uses the coffee machine, waiting for it if someone else is there. Leaves with a
     // full mug, unless something more important comes up. wait: where to stand meanwhile.
+    // Takes a biscuit from the box on the island and eats it in three bites.
+    public IEnumerator HaveBiscuit(Func<bool> cancel)
+    {
+        var box = floor.Biscuits;
+        if (box == null || !box.Reserve(this))
+        {
+            yield break;
+        }
+        yield return WalkTo(box.Stand.position, cancel);
+        for (var time = 0f; !cancel() && time < 0.5f; time += Time.deltaTime)
+        {
+            StandStill(box.Stand.rotation, "Stand");
+            yield return null;
+        }
+        if (cancel())
+        {
+            box.Release(this);
+            yield break;
+        }
+        reachFor = box.Next;
+        reachGoal = 1f;
+        yield return new WaitForSeconds(0.8f);
+        biscuit = box.Take();
+        reachGoal = 0f;
+        box.Release(this);
+        yield return new WaitForSeconds(0.8f);
+        for (var bite = 0; bite < 3 && !cancel(); bite++)
+        {
+            nibbling = true;
+            reachGoal = 1f;
+            for (var time = 0f; time < 0.7f; time += Time.deltaTime)
+            {
+                reachFor = HeadPosition + transform.forward * 0.13f - transform.up * 0.05f;
+                yield return null;
+            }
+            biscuit.localScale *= 0.72f;
+            reachGoal = 0f;
+            yield return new WaitForSeconds(1f);
+        }
+        nibbling = false;
+        reachGoal = 0f;
+        Destroy(biscuit.gameObject);
+        biscuit = null;
+    }
+
+    bool nibbling;
+
     IEnumerator MakeCoffee(Spot wait, Func<bool> cancel)
     {
         var machine = floor.CoffeeMachine;
@@ -1530,7 +1608,7 @@ public partial class Worker : MonoBehaviour, ISpeaker
         Ease(ref mouse, isReading ? 1f : 0f, 3f);
         Ease(ref lean, isTyping || isReading ? 1f : 0f, 2f);
         // A hand comes out to hold the mug or reach for something, except while drinking.
-        Ease(ref carry, reachGoal > 0f || page != null || mug.gameObject.activeSelf && pose != "Drink" ? 1f : 0f, 2.4f);
+        Ease(ref carry, reachGoal > 0f || page != null || biscuit != null || mug.gameObject.activeSelf && pose != "Drink" ? 1f : 0f, 2.4f);
         Ease(ref reach, reachGoal, 1.8f);
         Sound(isTyping);
         WatchBoss();
@@ -1695,7 +1773,7 @@ public partial class Worker : MonoBehaviour, ISpeaker
     void PhonePose()
     {
         var free = seated <= 0f && !onFloor && touch == null && !offering && pointing <= 0f && !mug.gameObject.activeSelf
-            && Line.Length == 0 && walker.velocity.sqrMagnitude < 0.04f && BossDistance() > 1.6f;
+            && biscuit == null && (Line.Length == 0 || Time.time < showingUntil) && walker.velocity.sqrMagnitude < 0.04f && (BossDistance() > 1.6f || Time.time < showingUntil);
         pocketPhone.Pose(animator, palms, skull, free, Info.partner.Length == 0);
     }
 
@@ -1769,7 +1847,7 @@ public partial class Worker : MonoBehaviour, ISpeaker
     {
         var far = Mathf.SmoothStep(0f, 1f, reach);
         heldAt = Vector3.Lerp(transform.TransformPoint(mugAt), reachFor, far);
-        animator.bodyRotation = Quaternion.AngleAxis((offering ? 5f : 20f) * far * carry, transform.right) * animator.bodyRotation;
+        animator.bodyRotation = Quaternion.AngleAxis((nibbling ? 0f : offering ? 5f : 20f) * far * carry, transform.right) * animator.bodyRotation;
         Hand(AvatarIKGoal.RightHand, heldAt + transform.rotation * gripAt, transform.rotation * Quaternion.Euler(gripTurn), Mathf.SmoothStep(0f, 1f, carry));
         Hand(AvatarIKGoal.LeftHand, Vector3.zero, Quaternion.identity, 0f);
     }
@@ -1823,7 +1901,12 @@ public partial class Worker : MonoBehaviour, ISpeaker
             return;
         }
         body.Bones();
+        showPhone.Bones();
         palms.Finish();
+        if (biscuit != null)
+        {
+            biscuit.SetPositionAndRotation(heldAt, transform.rotation * Quaternion.Euler(70f, 0f, 0f));
+        }
         PlaceCarriedLaptop();
         PlacePage();
         if (mug.gameObject.activeSelf)

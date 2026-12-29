@@ -1,79 +1,53 @@
 using UnityEngine;
 
-// Two people stand close: this one holds out a phone, the other leans in and laughs, then both go back.
-// The phone itself is PocketPhone on the same object. The other person's body is leaned here, after the animation.
+// A coworker holds out a phone: this person bends over to it, laughs, and straightens up again.
+// Worker calls Bones after the animation, with its other poses.
 public class ShowPhone : MonoBehaviour
 {
-    const float Leaning = 1f;      // seconds to lean in
-    const float Holding = 4f;      // seconds when the lean stays and the laugh plays
-    const float Done = 5f;         // seconds until both are back
-    const float Bend = 18f;        // degrees the other person bends forward at most
+    public const float Length = 5f;
 
-    PocketPhone phone;
-    Transform other;
-    BodyLanguage otherBody;
+    const float Leaning = 1f;       // seconds to bend over, and to come back
+    const float Bend = 18f;
+
+    Transform holder;
     Transform spine;
     Transform chest;
+    BodyLanguage body;
     bool laughed;
     float startedAt = float.NegativeInfinity;
 
-    public bool Showing => Time.time < startedAt + Done;
-
-    public void Begin(Transform other)
+    void Awake()
     {
-        if (Showing || other == null)
-        {
-            return;
-        }
-        var animator = other.GetComponent<Animator>();
-        if (animator == null)
-        {
-            return;
-        }
-        this.other = other;
-        otherBody = other.GetComponent<BodyLanguage>();
+        var animator = GetComponent<Animator>();
         spine = animator.GetBoneTransform(HumanBodyBones.Spine);
-        chest = animator.GetBoneTransform(HumanBodyBones.Chest) ?? spine;
-        phone = GetComponent<PocketPhone>();
-        if (phone != null)
-        {
-            phone.Look();
-        }
+        chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+        chest = chest != null ? chest : spine;
+        body = GetComponent<BodyLanguage>();
+    }
+
+    public void Look(Transform phoneHolder)
+    {
+        holder = phoneHolder;
         laughed = false;
         startedAt = Time.time;
     }
 
-    void LateUpdate()
+    public void Bones()
     {
-        if (!Showing || spine == null)
+        var time = Time.time - startedAt;
+        if (time > Length || holder == null)
         {
             return;
         }
-        var t = Time.time - startedAt;
-        if (!laughed && t >= Leaning)
+        if (!laughed && time > Length * 0.45f)
         {
             laughed = true;
-            if (otherBody != null)
-            {
-                otherBody.Play("laugh");
-            }
+            body.Play("laugh");
         }
-        var amount = Amount(t);
-        spine.rotation = Quaternion.AngleAxis(Bend * 0.4f * amount, other.right) * spine.rotation;
-        chest.rotation = Quaternion.AngleAxis(Bend * 0.6f * amount, other.right) * chest.rotation;
-    }
-
-    // 0 at rest, 1 while leaning in, easing in and out.
-    static float Amount(float t)
-    {
-        if (t < Leaning)
-        {
-            return Mathf.SmoothStep(0f, 1f, t / Leaning);
-        }
-        if (t < Holding)
-        {
-            return 1f;
-        }
-        return Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((t - Holding) / (Done - Holding)));
+        var amount = Mathf.SmoothStep(0f, 1f, Mathf.Min(time, Length - time) / Leaning);
+        var way = Vector3.ProjectOnPlane(holder.position - transform.position, Vector3.up).normalized;
+        var axis = Vector3.Cross(Vector3.up, way);
+        spine.rotation = Quaternion.AngleAxis(Bend * 0.4f * amount, axis) * spine.rotation;
+        chest.rotation = Quaternion.AngleAxis(Bend * 0.6f * amount, axis) * chest.rotation;
     }
 }
