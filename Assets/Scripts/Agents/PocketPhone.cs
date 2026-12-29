@@ -10,13 +10,18 @@ public class PocketPhone : MonoBehaviour
 
     Transform phone;
     Material glass;
+    Material screen;
     float since = float.NegativeInfinity;
     float nextIdle;
     float weight;
 
     void Awake() => nextIdle = Time.time + Random.Range(20f, 90f);
 
-    void OnDestroy() => Destroy(glass);
+    void OnDestroy()
+    {
+        Destroy(glass);
+        Destroy(screen);
+    }
 
     public void Look() => since = Time.time;
 
@@ -62,5 +67,13 @@ public class PocketPhone : MonoBehaviour
         back.transform.SetParent(phone, false);
         back.transform.localScale = Size;
         back.GetComponent<Renderer>().sharedMaterial = glass;
+        var front = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Destroy(front.GetComponent<Collider>());
+        front.transform.SetParent(phone, false);
+        front.transform.localPosition = Vector3.back * (Size.z / 2f);
+        front.transform.localScale = new Vector3(Size.x * 0.92f, Size.y * 0.94f, 0.0008f);
+        screen = OfficeMaterials.Unlit();
+        screen.color = new Color(0.86f, 0.91f, 0.97f);
+        front.GetComponent<Renderer>().sharedMaterial = screen;
     }
 }
