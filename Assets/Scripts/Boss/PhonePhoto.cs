@@ -15,6 +15,12 @@ public class PhonePhoto : MonoBehaviour
     bool taking;
     readonly WaitForEndOfFrame frameEnd = new WaitForEndOfFrame();
 
+    public Texture2D Last { get; private set; }
+    public int Count { get; private set; }
+    public event Action Taken;
+
+    void OnDestroy() => Destroy(Last);
+
     public void Take()
     {
         if (taking || !boss.PhoneOut)
@@ -37,8 +43,11 @@ public class PhonePhoto : MonoBehaviour
         var folder = Path.Combine(Application.persistentDataPath, "Photos");
         Directory.CreateDirectory(folder);
         File.WriteAllBytes(Path.Combine(folder, $"Photo_{DateTime.Now:yyyyMMdd_HHmmss_fff}.png"), shot.EncodeToPNG());
-        Destroy(shot);
+        Destroy(Last);
+        Last = shot;
+        Count++;
         taking = false;
+        Taken?.Invoke();
         for (var time = 0f; time < flashSeconds; time += Time.unscaledDeltaTime)
         {
             flash.alpha = 1f - Mathf.SmoothStep(0f, 1f, time / flashSeconds);

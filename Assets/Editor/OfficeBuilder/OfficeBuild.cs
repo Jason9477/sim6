@@ -29,6 +29,7 @@ public static class OfficeBuild
         MoreSounds.Build();
         DeskSounds.Build();
         SocialSounds.Build();
+        RoomSounds.Build();
         FridgeBuilder.Build();
         FruitBuilder.Build();
         Staff.Build(Life.PeopleLayer());

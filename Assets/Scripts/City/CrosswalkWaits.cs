@@ -84,6 +84,9 @@ public class CrosswalkWaits : MonoBehaviour
         for (var m = 0; m < legs.Length; m++) steps[m] = new Matrix4x4[waiters.Length * 2];
     }
 
+    // Where they stand and which way they face.
+    public (Vector3[] feet, Quaternion[] facings) Standing() => (System.Array.ConvertAll(waiters, w => w.At), System.Array.ConvertAll(waiters, w => w.Facing));
+
     void Update()
     {
         var time = Mathf.Min(Time.deltaTime, 0.05f);
