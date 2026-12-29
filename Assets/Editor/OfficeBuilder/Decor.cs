@@ -23,11 +23,128 @@ public static class Decor
         Rings("Lounge Rings", new Vector3(29.6f, 2.75f, 15f), 0.75f, 0.45f);
         Rings("Reception Rings", new Vector3(33.7f, 2.8f, 1.9f), 0.95f, 0.6f);
 
+        Rings("Table Rings", new Vector3(4.3f, 3.08f, 4.5f), 0.7f, 0.42f);
+        Rings("Table Rings", new Vector3(7.7f, 3.08f, 4.5f), 0.7f, 0.42f);
+
+        // Reception: oak slats on one side of the name, a living wall on the other.
+        Slats(new Vector3(27.1f, 0f, 1.25f), 2.1f);
+        LivingWall(new Vector3(27.1f, 1.75f, 7.75f), new Vector2(1.9f, 2.7f));
+        // The boss's wall screen hangs on marble in a brass frame.
+        Slab(new Vector3(27.1f, 1.68f, 15f), new Vector2(3.9f, 2.9f));
+        FloorLamp(new Vector3(28.15f, 0f, 16.75f));
+
         for (var i = 0; i < 3; i++)
         {
+            PictureLight(new Vector3(20.75f + i * 1.6f, 2.62f, 9.1f));
             Picture(i, new Vector3(20.75f + i * 1.6f, 1.75f, 9.1f), 180f, new Vector2(1.15f, 1.45f));
         }
         Picture(3, new Vector3(12.11f, 1.75f, 5.4f), 270f, new Vector2(2.4f, 1.3f));
+    }
+
+    // Oak slats from floor to ceiling over a dark back, on a wall that looks east.
+    static void Slats(Vector3 at, float wide)
+    {
+        var piece = new Piece("OakSlats");
+        const float high = Building.Height - 0.24f;
+        piece.Box(Mats.Charcoal, new Vector3(0f, high / 2f, 0.004f), new Vector3(wide, high, 0.008f), 0f);
+        var count = Mathf.RoundToInt(wide / 0.075f);
+        for (var i = 0; i < count; i++)
+        {
+            piece.Box(Mats.Oak, new Vector3((i + 0.5f) * wide / count - wide / 2f, high / 2f, 0.026f), new Vector3(0.036f, high, 0.036f), 0.003f);
+        }
+        foreach (var side in new[] { -1f, 1f })
+        {
+            piece.Box(Mats.Brass, new Vector3(side * (wide / 2f + 0.006f), high / 2f, 0.024f), new Vector3(0.012f, high, 0.048f), 0.001f);
+        }
+        Stand(piece, "Oak Slats", at, 90f);
+    }
+
+    // Leaves of four greens in a brass frame, on a wall that looks east.
+    static void LivingWall(Vector3 at, Vector2 size)
+    {
+        var random = new System.Random(5);
+        float Pick(float from, float to) => Mathf.Lerp(from, to, (float)random.NextDouble());
+        var points = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var triangles = new List<int>();
+        const float step = 0.15f;
+        for (var y = -size.y / 2f + 0.1f; y < size.y / 2f - 0.06f; y += step)
+        {
+            for (var x = -size.x / 2f + 0.1f; x < size.x / 2f - 0.06f; x += step)
+            {
+                var middle = new Vector3(x + Pick(-0.04f, 0.04f), y + Pick(-0.04f, 0.04f), Pick(0.05f, 0.13f));
+                var turn = Quaternion.LookRotation(new Vector3(Pick(-0.7f, 0.7f), Pick(-0.2f, 0.9f), 1f)) * Quaternion.Euler(0f, 0f, Pick(0f, 360f));
+                // Large patches of one kind, as a gardener plants them.
+                var kind = Mathf.PerlinNoise(x * 1.1f + 7f, y * 1.1f + 3f);
+                var tile = kind < 0.4f ? new Vector2(0f, 0f) : kind < 0.5f ? new Vector2(0f, 0.5f) : kind < 0.6f ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f);
+                var half = Pick(0.13f, 0.19f);
+                var first = points.Count;
+                foreach (var corner in new[] { new Vector2(-1, -1), new Vector2(-1, 1), new Vector2(1, 1), new Vector2(1, -1) })
+                {
+                    points.Add(middle + turn * (corner * half));
+                    normals.Add((turn * Vector3.forward + Vector3.forward + Vector3.up * 0.4f).normalized);
+                    uvs.Add(tile + (corner + Vector2.one) * 0.25f);
+                }
+                triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+            }
+        }
+        var leaves = new Mesh { name = "Living wall leaves" };
+        leaves.SetVertices(points);
+        leaves.SetNormals(normals);
+        leaves.SetUVs(0, uvs);
+        leaves.SetTriangles(triangles, 0);
+        leaves.RecalculateTangents();
+        leaves.RecalculateBounds();
+        var piece = new Piece("LivingWall");
+        piece.Box(Mats.LeavesDark, new Vector3(0f, 0f, 0.02f), new Vector3(size.x, size.y, 0.04f), 0f);
+        Frame(piece, size, 0.09f);
+        piece.Add(leaves, Mats.Foliage, Vector3.zero);
+        Stand(piece, "Living Wall", at, 90f, false);
+        var light = Glow("Living Wall Light", LightType.Spot, at + new Vector3(1.3f, 1.6f, 0f), 14f);
+        light.spotAngle = 75f;
+        light.transform.rotation = Quaternion.LookRotation(at + Vector3.down * 0.3f - light.transform.position);
+    }
+
+    static void Frame(Piece piece, Vector2 size, float deep)
+    {
+        foreach (var side in new[] { -1f, 1f })
+        {
+            piece.Box(Mats.Brass, new Vector3(side * (size.x / 2f + 0.007f), 0f, deep / 2f), new Vector3(0.014f, size.y + 0.028f, deep), 0.001f);
+            piece.Box(Mats.Brass, new Vector3(0f, side * (size.y / 2f + 0.007f), deep / 2f), new Vector3(size.x, 0.014f, deep), 0.001f);
+        }
+    }
+
+    static void Slab(Vector3 at, Vector2 size)
+    {
+        var piece = new Piece("MarbleSlab");
+        piece.Box(Mats.Marble, new Vector3(0f, 0f, 0.006f), new Vector3(size.x, size.y, 0.012f), 0f);
+        Frame(piece, size, 0.016f);
+        Stand(piece, "Marble Slab", at, 90f);
+    }
+
+    // A slim brass stem that bends over the sofa table, with a white globe.
+    static void FloorLamp(Vector3 at)
+    {
+        var piece = new Piece("GlobeLamp");
+        piece.Add(Shapes.Cylinder(0.15f, 0.025f, 40), Mats.Marble, new Vector3(0f, 0.0125f, 0f));
+        piece.Rod(Mats.Brass, new Vector3(0f, 0.02f, 0f), new Vector3(0f, 1.45f, 0f), 0.009f);
+        piece.Add(Shapes.Cylinder(0.035f, 0.03f, 24), Mats.Brass, new Vector3(0f, 1.455f, 0f));
+        piece.Add(Shapes.Ball(0.13f, 32), Mats.LightPanel, new Vector3(0f, 1.59f, 0f));
+        Stand(piece, "Globe Lamp", at, 0f, false);
+        Glow("Globe Light", LightType.Point, at + Vector3.up * 1.59f, 1.4f).range = 5f;
+    }
+
+    static void PictureLight(Vector3 at)
+    {
+        var piece = new Piece("PictureLight");
+        piece.Rod(Mats.Brass, new Vector3(0f, 0f, 0f), new Vector3(0f, 0.03f, 0.14f), 0.005f);
+        piece.Rod(Mats.Brass, new Vector3(-0.28f, 0.03f, 0.14f), new Vector3(0.28f, 0.03f, 0.14f), 0.013f);
+        piece.Box(Mats.LightPanel, new Vector3(0f, 0.018f, 0.138f), new Vector3(0.52f, 0.006f, 0.012f), 0f);
+        Stand(piece, "Picture Light", at, 0f, false);
+        var light = Glow("Picture Light", LightType.Spot, at + new Vector3(0f, 0.03f, 0.16f), 5f);
+        light.spotAngle = 100f;
+        light.transform.rotation = Quaternion.LookRotation(new Vector3(0f, -1f, -0.35f));
     }
 
     // A white ledge just below the ceiling, with a strip of light lying on it.

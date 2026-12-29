@@ -36,6 +36,7 @@ public class AgentInfo
 [Serializable]
 public class PersonInfo : AgentInfo
 {
+    public string want = "";      // what they would like to do today
     public string team = "";
     public string subject = "";
     public string nature = "";       // their character, in a few words
@@ -72,6 +73,16 @@ public class ChatLine
     public string name = "";
     public string text = "";
     public double at;
+    public string when = "";      // on the office's own clock
+}
+
+// Something that goes on between people besides work.
+[Serializable]
+public class LifeLine
+{
+    public string day = "";       // such as: Tuesday, 14:20
+    public string who = "";
+    public string text = "";
 }
 
 [Serializable]
@@ -84,6 +95,7 @@ public class AgentMessage
     public string room = "";      // message: where it was written in the company chat
     public string sender = "";    // message: name of whoever wrote it
     public double minutes;        // clock: since the first Monday began
+    public float rain;            // clock: how hard it rains outside, 0 to 1
     public float rate;            // clock: how many times faster than a real one
     public AgentInfo[] agents = Array.Empty<AgentInfo>();
 }

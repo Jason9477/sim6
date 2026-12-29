@@ -6,8 +6,9 @@ using UnityEngine.Rendering;
 // Amount from 0 to 1 sets how many drops show. One mesh, drawn with RenderMeshInstanced.
 public class WindowRain : MonoBehaviour
 {
-    const int Max = 300;
-    const float Width = .006f, Length = .05f, Depth = .004f;
+    const int Max = 1000;           // one call draws at most 1023
+    const float PerMetre = 26f;
+    const float Width = .004f, Length = .035f, Depth = .003f;
 
     [SerializeField] Vector3 corner;
     [SerializeField] Vector3 across = Vector3.right;
@@ -23,6 +24,8 @@ public class WindowRain : MonoBehaviour
     Quaternion turn;
     Mesh mesh;
     RenderParams look;
+    Material material;
+    int most;
 
     public float Amount
     {
@@ -32,6 +35,7 @@ public class WindowRain : MonoBehaviour
 
     void Awake()
     {
+        most = Mathf.Min(Max, Mathf.RoundToInt(across.magnitude * PerMetre));
         xs = new float[Max];
         phases = new float[Max];
         speeds = new float[Max];
@@ -40,7 +44,7 @@ public class WindowRain : MonoBehaviour
         {
             xs[i] = Random.value;
             phases[i] = Random.value;
-            speeds[i] = Random.Range(.25f, .45f);
+            speeds[i] = Random.value < .7f ? Random.Range(.004f, .02f) : Random.Range(.12f, .4f);
         }
 
         var primitive = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -50,7 +54,8 @@ public class WindowRain : MonoBehaviour
         mesh.CombineMeshes(parts, true, true);
         Destroy(primitive);
 
-        var material = OfficeMaterials.Lit();
+        material = OfficeMaterials.Lit();
+        material.SetFloat("_Smoothness", .95f);
         material.SetColor("_BaseColor", new Color(.72f, .80f, .86f));
         material.enableInstancing = true;
         turn = Quaternion.LookRotation(inside, Vector3.up);
@@ -62,12 +67,13 @@ public class WindowRain : MonoBehaviour
     void OnDestroy()
     {
         if (mesh != null) Destroy(mesh);
+        Destroy(material);
     }
 
     void Update()
     {
         clock += Time.deltaTime;
-        var shown = Mathf.RoundToInt(amount * Max);
+        var shown = Mathf.RoundToInt(amount * most);
         if (shown == 0) return;
         for (var i = 0; i < shown; i++)
         {

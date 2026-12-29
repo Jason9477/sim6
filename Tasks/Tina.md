@@ -1,11 +1,11 @@
 # Tina
 
-## Review of your last job
+## Review of RoomTone
 
-`SocialSounds.cs` is in the game. BinDrop is used now. The printer in the storage room works too, and everybody may use it.
+Not merged yet: it needs sound clips that do not exist. The code is right.
 
-## Your next job
+## Next job
 
-Write `Assets/Scripts/Office/RoomTone.cs`: the quiet background of each room (studio, meeting room, snack room, corridor), crossfading over a second as the boss walks from one to the next. Rooms are boxes on the floor plan; read `Ambience.cs` first and reuse its clips.
+Write `Assets/Editor/OfficeBuilder/RoomSounds.cs`: a static class with `Build()` that makes and saves four quiet loops of eight seconds without a seam: `ToneStudio` (air and faint keyboards), `ToneMeeting` (almost silent), `ToneSnack` (a fridge hum and a few cups), `ToneCorridor` (soft air). Read `Editor/OfficeBuilder/SocialSounds.cs`, especially `Rain()`, and use `Sounds.Save` the same way. Then your RoomTone gets merged with it.
 
-One new file, committed and pushed to your branch. Do not change other files. Your report goes into `Tasks/Reports/Tina.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
+One new file, committed and pushed to your branch with your Git tools. Do not change other files. Your report goes into `Tasks/Reports/Tina.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.

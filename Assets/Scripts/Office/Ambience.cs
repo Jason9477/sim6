@@ -5,8 +5,10 @@ public class Ambience : MonoBehaviour
 {
     [SerializeField] AudioSource city;
     [SerializeField] AudioSource night;
+    [SerializeField] AudioSource rain;
     [SerializeField] float cityVolume = 0.35f;
     [SerializeField] float nightVolume = 0.2f;
+    [SerializeField] float rainVolume = 0.4f;
     [SerializeField] float glassReach = 4f;     // metres from the outer glass that still count as near
 
     // The outer walls from the floor plan: x 0 to 37.5, z 0 to 21.
@@ -15,8 +17,6 @@ public class Ambience : MonoBehaviour
 
     Camera view;
     float window;       // 0 = far from the glass, 1 = at the glass
-    float sun;          // the target daylight from the clock
-    float nextClock;
 
     public float Daylight { get; set; }
 
@@ -32,16 +32,8 @@ public class Ambience : MonoBehaviour
         var near = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edge / glassReach));
         var ease = 1f - Mathf.Exp(-2f * Time.deltaTime);
         window = Mathf.Lerp(window, near, ease);
-        if (Time.time >= nextClock)
-        {
-            nextClock = Time.time + 5f;
-            var hour = (float)System.DateTime.Now.TimeOfDay.TotalHours;
-            var rise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((hour - 6f) / 2f));
-            var fall = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((hour - 17f) / 2f));
-            sun = rise * (1f - fall);
-        }
-        Daylight = Mathf.Lerp(Daylight, sun, ease);
         city.volume = Mathf.Lerp(city.volume, cityVolume * Mathf.Lerp(0.35f, 1f, window), ease);
         night.volume = Mathf.Lerp(night.volume, nightVolume * (1f - Daylight), ease);
+        rain.volume = Mathf.Lerp(rain.volume, rainVolume * OfficeTime.Rain * Mathf.Lerp(0.3f, 1f, window), ease);
     }
 }
