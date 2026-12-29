@@ -1,3 +1,12 @@
+# Report: PlantCare (Jay)
+
+- Assets/Scripts/Office/PlantCare.cs: a plant whose leaves hang up to 6 degrees and get 3 percent shorter after two office days without water, and stand up again slowly after Water().
+- Only the leaves Transform is moved, by localRotation and localScale; the mesh is not touched.
+- Connection: [SerializeField] Transform leaves in the scene; a worker at the "plants" spot (Agents/Worker.cs) must call Water() on the plant, and nothing calls it yet.
+- Not sure: the Euler tilt is around X, so the leaves may hang sideways or upward depending on how the model faces.
+- Not sure: Water() must be called by whoever waters; the plant starts watered at Awake.
+- Not compiled, not tested in Unity.
+
 # Report: SnackRound (Jay)
 
 - Assets/Scripts/Office/SnackRound.cs: a box of twelve biscuits on the snack-room island; each biscuit is one GameObject in the biscuits array, hidden when taken.
