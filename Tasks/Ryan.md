@@ -1,11 +1,11 @@
 # Ryan
 
-## Review of your last job
+## Review of HeadBob
 
-`BinShot.cs` is in the game: a ball in the bin is counted and shown. `FindObjectsSortMode` is out of date in this Unity version; leave it out next time.
+Not merged: `BossController` already has a step rhythm and a landing dip (look for `stride` and `dip`), and two of them would add up. The code itself was fine. Search for what exists first.
 
-## Your next job
+## Next job
 
-Write `Assets/Scripts/Boss/HeadBob.cs`: a very small camera movement for the boss: a step rhythm of at most 1 cm while walking, a short dip on landing after a jump, nothing while sitting or talking. A public bool `On`. Read `BossController.cs`, and move only a local offset, never the camera's own rotation.
+Write `Assets/Scripts/Boss/PhonePhoto.cs`: while the boss holds the phone, a public method `Take()` hides the interface for one frame, saves what the camera sees as a PNG under `Application.persistentDataPath/Photos`, and shows a short white flash on a CanvasGroup. Read `Boss/PhonePanel.cs` and `Boss/BossController.cs` (`PhoneOut`) first.
 
-One new file, committed and pushed to your branch. Do not change other files. Your report goes into `Tasks/Reports/Ryan.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
+One new file, committed and pushed to your branch with your Git tools. Do not change other files. Your report goes into `Tasks/Reports/Ryan.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
