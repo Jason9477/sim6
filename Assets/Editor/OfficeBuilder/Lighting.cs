@@ -72,11 +72,13 @@ public static class Lighting
             GameObjectUtility.SetStaticEditorFlags(panel, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic);
             panel.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 
+            // The restrooms and the printing room have no windows, so their panels give more light.
+            var inner = p.x > 18f && p.x < 27f && p.y < 9f;
             // Long strips are split, so their light stays even from end to end.
             var parts = Mathf.CeilToInt(p.z / 6f);
             for (var i = 0; i < parts; i++)
             {
-                var area = NewLight(panels, "Panel Light", LightType.Rectangle, new Color(1f, 0.985f, 0.955f), p.w < 0.5f || p.z < 0.7f ? 13f : 4.2f, LightmapBakeType.Baked);
+                var area = NewLight(panels, "Panel Light", LightType.Rectangle, new Color(1f, 0.985f, 0.955f), (p.w < 0.5f || p.z < 0.7f ? 13f : 4.2f) * (inner ? 1.8f : 1f), LightmapBakeType.Baked);
                 area.areaSize = new Vector2(p.z / parts, p.w);
                 area.range = 14f;
                 area.shadows = LightShadows.Soft;
