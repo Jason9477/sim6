@@ -6,11 +6,13 @@ public class Rain : MonoBehaviour
 {
     [SerializeField] Transform eye;
     [SerializeField] float radius = 16f;      // from the camera to the edge of the rain
-    [SerializeField] float top = 6f;          // the rain falls from this height down to the floor (y 0)
+    [SerializeField] float top = 7f;          // the rain falls from this height
+    [SerializeField] float deep = 16f;        // and far down past the floor, as seen from a high window
     [SerializeField] float fall = 9f;         // metres per second
     [SerializeField] float streak = 0.6f;     // length of one drop
 
     public float Amount { get; set; }
+    public float Light { get; set; } = 1f;
 
     const int Count = 900;                    // one call draws at most 1023 instances
     const float Fade = 0.5f;                  // full change in two seconds
@@ -33,17 +35,11 @@ public class Rain : MonoBehaviour
         for (var i = 0; i < Count; i++)
         {
             place[i] = new Vector3(Random.Range(-radius, radius), 0f, Random.Range(-radius, radius));
-            phase[i] = Random.Range(0f, top);
+            phase[i] = Random.Range(0f, deep);
         }
 
-        var shader = Shader.Find("Universal Render Pipeline/Unlit");
-        if (shader == null)
-        {
-            enabled = false;
-            return;
-        }
         mesh = Streak();
-        material = new Material(shader);
+        material = OfficeMaterials.Unlit();
         material.enableInstancing = true;
         material.color = Tint;
         render = new RenderParams(material)
@@ -59,6 +55,7 @@ public class Rain : MonoBehaviour
         shown = Mathf.MoveTowards(shown, Mathf.Clamp01(Amount), Fade * Time.deltaTime);
         if (shown <= 0f) return;
 
+        material.color = Tint * Mathf.Lerp(0.16f, 0.8f, Light);
         var origin = eye.position;
         var count = Mathf.RoundToInt(Mathf.SmoothStep(0f, 1f, shown) * Count);
         var time = Time.time * fall;
@@ -66,13 +63,13 @@ public class Rain : MonoBehaviour
         {
             var x = origin.x + place[i].x;
             var z = origin.z + place[i].z;
-            var y = Mathf.Repeat(phase[i] + time, top);
+            var y = top - Mathf.Repeat(phase[i] + time, deep);
             var inside = x > MinX && x < MaxX && z > MinZ && z < MaxZ;
             var scale = inside ? 0f : 1f;
             matrices[i] = Matrix4x4.TRS(new Vector3(x, y, z), Quaternion.identity, new Vector3(scale, scale * streak, scale));
         }
 
-        render.worldBounds = new Bounds(origin + Vector3.up * (top * 0.5f), new Vector3(radius * 2f, top + 1f, radius * 2f));
+        render.worldBounds = new Bounds(origin + Vector3.down * (deep * 0.25f), new Vector3(radius * 2f, deep * 2f, radius * 2f));
         Graphics.RenderMeshInstanced(render, mesh, 0, matrices, count);
     }
 

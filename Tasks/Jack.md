@@ -1,11 +1,11 @@
 # Jack
 
-## Review of your last job
+## Review of CrosswalkWaits
 
-`StreetProps.cs` is in the game. `ParkedCars.cs` is not: it used a class that is no longer there, so the project did not compile. Run `git grep` for every class you use before you push.
+Merged as it was. People wait at the crossings now. Clean work.
 
-## Your next job
+## Next job
 
-Write `Assets/Scripts/City/CrosswalkWaits.cs`: a few still people who wait at the kerb by the crossings while the light is red for them, and turn their heads a little. Read `Pedestrians.cs`, `Crossings.cs` and `TrafficLights.cs`; draw with `Graphics.RenderMeshInstanced`.
+Write `Assets/Scripts/City/Umbrellas.cs`: umbrellas in five colours over the people who wait at the crossings, opening when it rains and closing afterwards. Public property `float Open` from 0 to 1, which `City/Weather.cs` will set. Read `City/CrosswalkWaits.cs`: propose in your report the smallest change there that gives you the positions, but do not change it yourself.
 
-One new file, committed and pushed to your branch. Do not change other files. Your report goes into `Tasks/Reports/Jack.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.
+One new file, committed and pushed to your branch with your Git tools. Do not change other files. Your report goes into `Tasks/Reports/Jack.md`, at most ten lines: what it does, the one line that connects it, and what you are not sure about.

@@ -43,6 +43,12 @@ public class OfficeServer : MonoBehaviour
     }
 
     [Serializable]
+    class LifeLines
+    {
+        public LifeLine[] lines = Array.Empty<LifeLine>();
+    }
+
+    [Serializable]
     class Staff
     {
         public PersonInfo[] people = Array.Empty<PersonInfo>();
@@ -143,6 +149,24 @@ public class OfficeServer : MonoBehaviour
             if (response.StatusCode == HttpStatusCode.OK)
             {
                 return JsonUtility.FromJson<Rooms>($"{{\"rooms\":{await response.Content.ReadAsStringAsync()}}}").rooms;
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException || e is ObjectDisposedException || e is ArgumentException)
+        {
+            // Offline: the panel keeps what it has.
+        }
+        return null;
+    }
+
+    // What goes on in the office besides work, the newest first, or null when offline.
+    public async Task<LifeLine[]> Life()
+    {
+        try
+        {
+            using var response = await client.GetAsync("/life");
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                return JsonUtility.FromJson<LifeLines>($"{{\"lines\":{await response.Content.ReadAsStringAsync()}}}").lines;
             }
         }
         catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException || e is ObjectDisposedException || e is ArgumentException)
