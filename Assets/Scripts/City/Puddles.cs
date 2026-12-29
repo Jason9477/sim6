@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 public class Puddles : MonoBehaviour
 {
     const int Count = 200;
-    const int Edge = 16;
+    const int Edge = 28;
     const float Grow = 0.1f;                 // full in ten seconds
     const float Shrink = 0.02f;              // full in fifty seconds
     const float Span = 0.2f;                 // one puddle grows over this much of Wet
@@ -41,8 +41,9 @@ public class Puddles : MonoBehaviour
 
         mesh = Disc();
         material = OfficeMaterials.Lit();
-        material.SetColor("_BaseColor", new Color(.05f, .06f, .08f));
-        material.SetFloat("_Smoothness", 0.9f);
+        material.SetColor("_BaseColor", new Color(.2f, .235f, .28f));
+        material.SetFloat("_Smoothness", 0.96f);
+        material.SetFloat("_Metallic", 0.35f);      // more sky in the water
         var area = new Bounds(new Vector3(CityMap.StreetX(0) + CityMap.BlockX / 2f, CityMap.Ground + CityMap.Kerb + 1f, CityMap.StreetZ(0) + CityMap.BlockZ / 2f),
             new Vector3(CityMap.BlockX + 4f, 4f, CityMap.BlockZ + 4f));
         render = new RenderParams(material) { layer = gameObject.layer, worldBounds = area };
@@ -65,7 +66,7 @@ public class Puddles : MonoBehaviour
             {
                 var level = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(starts[i], starts[i] + Span, shown));
                 var scale = sizes[i] * level;
-                matrices[i] = Matrix4x4.TRS(spots[i], Quaternion.identity, new Vector3(scale, 1f, scale));
+                matrices[i] = Matrix4x4.TRS(spots[i], Quaternion.Euler(0f, i * 137.5f, 0f), new Vector3(scale * 1.3f, 1f, scale));
             }
         }
         Graphics.RenderMeshInstanced(render, mesh, 0, matrices, Count);
@@ -91,7 +92,8 @@ public class Puddles : MonoBehaviour
         for (var i = 0; i < Edge; i++)
         {
             var angle = i * Mathf.PI * 2f / Edge;
-            vertices[i + 1] = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            var reach = 0.82f + 0.13f * Mathf.Sin(angle * 2f + 0.6f) + 0.08f * Mathf.Sin(angle * 3f + 2f) + 0.05f * Mathf.Sin(angle * 5f);     // not a perfect circle
+            vertices[i + 1] = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * reach;
             triangles[i * 3] = 0;
             triangles[i * 3 + 1] = (i + 1) % Edge + 1;
             triangles[i * 3 + 2] = i + 1;
