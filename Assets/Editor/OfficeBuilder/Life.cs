@@ -134,7 +134,7 @@ public static class Life
         into.y = 0f;
         into = Mathf.Abs(into.x) > Mathf.Abs(into.z) ? new Vector3(Mathf.Sign(into.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(into.z));
         var side = Vector3.Cross(Vector3.up, into);
-        var at = new Vector3(screen.x, 0f, screen.z) + into * 0.6f + side * 1.45f;
+        var at = new Vector3(screen.x, 0f, screen.z) + into * 0.6f + side * 2.15f;       // beside the screen, not in front of it
         return Point(systems, "Host Spot", at, Quaternion.LookRotation(into - side * 0.45f).eulerAngles.y);
     }
 

@@ -76,6 +76,34 @@ public class ChatLine
     public string when = "";      // on the office's own clock
 }
 
+// Real figures of a team, drawn by ChartView.
+[Serializable]
+public class ChartInfo
+{
+    public string id = "";
+    public string team = "";                            // tw, us or game
+    public string[] who = Array.Empty<string>();        // the people it belongs to
+    public string title = "";
+    public string kind = "";                            // line or bar
+    public string unit = "";
+    public string note = "";                            // where the figures come from
+    public string say = "";
+    public ChartPoint[] points = Array.Empty<ChartPoint>();
+}
+
+[Serializable]
+public class ChartPoint
+{
+    public string label = "";
+    public float value;
+}
+
+[Serializable]
+public class ChartInfos
+{
+    public ChartInfo[] charts;
+}
+
 // Something that goes on between people besides work.
 [Serializable]
 public class LifeLine

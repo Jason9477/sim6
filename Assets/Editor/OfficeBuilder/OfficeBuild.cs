@@ -54,6 +54,7 @@ public static class OfficeBuild
         Building.City(Child(office, "City"));
         Rooms.Build(Child(office, "Rooms"));
         Decor.Build(Child(office, "Decor"));
+        Details.Build(Child(office, "Details"));
         Lighting.Build(Child(office, "Lighting"));
         Life.Build(office);
         AmbienceBuilder.Build(office);

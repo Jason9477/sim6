@@ -464,7 +464,7 @@ public static class Furniture
             recycling.Box(lids[i], V(-0.36f + i * 0.36f, 0.69f, 0), V(0.345f, 0.045f, 0.405f), 0.012f);
             recycling.Box(Black, V(-0.36f + i * 0.36f, 0.713f, 0), V(0.18f, 0.004f, 0.1f), 0.001f);
         }
-        recycling.Save();
+        recycling.Save(true);
 
         var ream = new Piece("PaperReams");
         for (var i = 0; i < 6; i++)
