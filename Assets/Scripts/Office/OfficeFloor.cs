@@ -108,6 +108,7 @@ public class OfficeFloor : MonoBehaviour
     {
         gameObject.AddComponent<OfficeSocial>().Initialize(this);
         gameObject.AddComponent<PersonalSpace>().Initialize(this);
+        gameObject.AddComponent<Greeting>().Initialize(this);
         foreach (var item in transform.root.GetComponentsInChildren<Transform>(true))
         {
             if (item.name != "Whiteboard") continue;
@@ -355,6 +356,7 @@ public class OfficeFloor : MonoBehaviour
                 break;
             case "clock":
                 OfficeTime.Set(message.minutes, message.rate);
+                OfficeTime.Rain = message.rain;
                 break;
             case "notice":
                 Noticed?.Invoke(message.say);

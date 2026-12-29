@@ -16,7 +16,9 @@ public static class Cityscape
         new Color(.22f,.26f,.36f), new Color(.58f,.34f,.24f), new Color(.49f,.62f,.66f),
         new Color(.12f,.16f,.18f)
     };
-    static Mesh cube, leaf;
+    static Mesh cube, leaf, trunk;
+    static readonly Mesh[] foliage = new Mesh[4];
+    static Batch leafy;
     static readonly Mesh[] coloredCube = new Mesh[16], coloredLeaf = new Mesh[16];
     static Material palette;
     static Material[] fronts, grounds;
@@ -64,6 +66,9 @@ public static class Cityscape
             coloredCube[i] = Tinted(cube, i);
             coloredLeaf[i] = Tinted(leaf, i);
         }
+        trunk = Tinted(Trunk(), 10);
+        for (var i = 0; i < foliage.Length; i++) foliage[i] = Foliage(40 + i);
+        leafy = new Batch();
         fronts = new Material[Facades.Kinds];
         for (var i = 0; i < fronts.Length; i++) fronts[i] = Facades.Front(i);
         grounds = new[] { Facades.Ground(0), Facades.Ground(1), Facades.Ground(2) };
@@ -78,6 +83,30 @@ public static class Cityscape
         for (var i = 0; i < uv.Length; i++) uv[i] = new Vector2((color + .5f) / Paint.Length, .5f);
         result.uv = uv;
         return result;
+    }
+
+    // One metre tall, thicker at the foot.
+    static Mesh Trunk()
+    {
+        const int sides = 7;
+        var points = new List<Vector3>();
+        var triangles = new List<int>();
+        for (var i = 0; i <= sides; i++)
+        {
+            var turn = i * Mathf.PI * 2f / sides;
+            var way = V(Mathf.Cos(turn), 0f, Mathf.Sin(turn));
+            points.Add(way * .5f + Vector3.down * .5f);
+            points.Add(way * .27f + Vector3.up * .5f);
+            if (i == sides) break;
+            var p = i * 2;
+            triangles.AddRange(new[] { p, p + 1, p + 2, p + 2, p + 1, p + 3 });
+        }
+        var mesh = new Mesh { name = "Trunk" };
+        mesh.SetVertices(points);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     // A small faceted canopy, shared by all trees.
@@ -132,6 +161,7 @@ public static class Cityscape
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.lightProbeUsage = LightProbeUsage.Off;     // the probes hold the light of the rooms
         }
     }
 
@@ -206,26 +236,71 @@ public static class Cityscape
         {
             // A roof garden.
             solid.Box(8, V(at.x - size.x * .1f, y + .2f, at.z + size.z * .36f), V(size.x * .6f, .5f, size.z * .14f));
-            for (var t = 0; t < 4; t++) Bush(solid, random, V(at.x - size.x * .3f + t * size.x * .13f, y + 1.1f, at.z + size.z * .36f), 1.9f);
+            for (var t = 0; t < 4; t++) Bush(random, V(at.x - size.x * .3f + t * size.x * .13f, y + 1.1f, at.z + size.z * .36f), 1.9f);
         }
     }
 
-    static void Bush(Batch solid, System.Random random, Vector3 at, float size)
+    // A cloud of leaf cards. The light falls on it as on one round shape.
+    static Mesh Foliage(int seed)
     {
-        for (var i = 0; i < 3; i++)
+        const int cards = 34;
+        var random = new System.Random(seed);
+        var points = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var triangles = new List<int>();
+        for (var i = 0; i < cards; i++)
         {
-            var turn = i * 2.1f + Pick(random, 0f, 1f);
-            var off = V(Mathf.Cos(turn), Pick(random, -.25f, .5f), Mathf.Sin(turn)) * (size * .24f);
-            solid.Add(coloredLeaf[random.Next(2) == 0 ? 8 : 9], at + off, V(size, size * .92f, size) * Pick(random, .62f, .85f), Quaternion.Euler(Pick(random, 0f, 60f), Pick(random, 0f, 360f), 0f));
+            // Spread evenly over a ball, some of them further inside.
+            var up = 1f - 2f * (i + .5f) / cards;
+            var turn = i * 2.39996f;
+            var flat = Mathf.Sqrt(1f - up * up);
+            var way = V(Mathf.Cos(turn) * flat, up, Mathf.Sin(turn) * flat);
+            var middle = way * Pick(random, .2f, .4f);
+            var facing = Quaternion.LookRotation(way + V(Pick(random, -.7f, .7f), Pick(random, -.7f, .7f), Pick(random, -.7f, .7f)), Vector3.up) * Quaternion.Euler(0f, 0f, Pick(random, 0f, 360f));
+            var half = Pick(random, .2f, .3f);
+            var tile = new Vector2(random.Next(2), random.Next(2)) * .5f;
+            var first = points.Count;
+            foreach (var corner in new[] { new Vector2(-1, -1), new Vector2(-1, 1), new Vector2(1, 1), new Vector2(1, -1) })
+            {
+                var at = middle + facing * (corner * half);
+                points.Add(at);
+                normals.Add((at.normalized + Vector3.up * .25f).normalized);
+                uvs.Add(tile + (corner + Vector2.one) * .25f);
+            }
+            triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
         }
+        var mesh = new Mesh { name = "Foliage" };
+        mesh.SetVertices(points);
+        mesh.SetNormals(normals);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateTangents();
+        mesh.RecalculateBounds();
+        temporary.Add(mesh);
+        return mesh;
+    }
+
+    static void Bush(System.Random random, Vector3 at, float size)
+    {
+        leafy.Add(foliage[random.Next(foliage.Length)], at, V(size * 1.25f, size * Pick(random, .95f, 1.2f), size * 1.25f) * Pick(random, .9f, 1.15f), Quaternion.Euler(0f, Pick(random, 0f, 360f), 0f));
     }
 
     static void StreetTree(Batch solid, System.Random random, Vector3 at)
     {
-        var tall = Pick(random, 2.4f, 3.3f);
-        solid.Box(10, V(at.x, at.y + tall / 2f, at.z), V(.22f, tall, .22f));
+        var tall = Pick(random, 2.6f, 3.6f);
+        var lean = Quaternion.Euler(Pick(random, -3f, 3f), Pick(random, 0f, 360f), Pick(random, -3f, 3f));
+        solid.Add(trunk, at + V(0f, tall * .62f, 0f), V(.3f, tall * 1.25f, .3f), lean);
+        foreach (var side in new[] { -1f, 1f })
+        {
+            solid.Add(trunk, at + V(0f, tall, 0f) + lean * V(side * .5f, .45f, 0f), V(.15f, 1.7f, .15f), lean * Quaternion.Euler(0f, 0f, side * -42f));
+        }
         solid.Box(15, V(at.x, at.y + .02f, at.z), V(1.3f, .03f, 1.3f));
-        Bush(solid, random, V(at.x, at.y + tall + 1.2f, at.z), Pick(random, 3f, 4.1f));
+        var size = Pick(random, 2.9f, 3.9f);
+        var top = at + V(0f, tall + size * .42f, 0f);
+        Bush(random, top + V(0f, size * .22f, 0f), size);
+        Bush(random, top + lean * V(size * .24f, -.1f, size * .1f), size * .74f);
+        Bush(random, top + lean * V(-size * .24f, 0f, -size * .12f), size * .78f);
     }
 
     static void Build(Transform office)
@@ -422,6 +497,9 @@ public static class Cityscape
     static void Motion(Transform city, Vector3[] middles, Vector3[] halves)
     {
         // Configure while inactive so the simulation's Awake sees its routes.
+        leafy.Place(city, "Leaves", UnityEngine.Resources.Load<Material>("OfficeRuntimeLeaves"));
+        var weather = Object.FindFirstObjectByType<Weather>();
+        if (weather != null) weather.Streets = grounds;
         var moving = Child(city, "Street activity");
         moving.SetActive(false);
         var signals = moving.AddComponent<Crossings>();
@@ -453,6 +531,11 @@ public static class Cityscape
         }) };
         walkers.sidewalks = Ends(CityMap.Sidewalks(CityMap.Reach));
         moving.AddComponent<StreetProps>();
+        var waiting = moving.AddComponent<CrosswalkWaits>();
+        waiting.crossings = signals;
+        waiting.material = palette;
+        waiting.bodies = walkers.bodies;
+        waiting.legs = walkers.legs;
         var poles = moving.AddComponent<TrafficLights>();
         poles.crossings = signals;
         poles.body = Signal(new Color(.09f, .1f, .11f), 0f);

@@ -57,7 +57,7 @@ public class Greeting : MonoBehaviour
 
     void Meet(Worker a, Worker b)
     {
-        var pair = a.GetInstanceID() < b.GetInstanceID() ? (a, b) : (b, a);
+        var pair = string.CompareOrdinal(a.Info.id, b.Info.id) < 0 ? (a, b) : (b, a);
         if (greeted.TryGetValue(pair, out var last) && Time.time < last + Cooldown)
         {
             return;

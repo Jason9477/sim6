@@ -49,7 +49,7 @@ public static class Hud
         var hint = Box(view, "Hint", rounded, Panel, new Vector2(0, 0), new Vector2(32, 28), new Vector2(0, 54));
         Row(hint, 22, 0);
         hint.gameObject.AddComponent<CanvasGroup>();
-        Label(hint, "WASD  Walk     Shift  Run     Space  Jump     F  Talk, open, use     E  Greet somebody     1 2 3  Hands, bat, handgun     4  Throw paper     Esc  Menu", 22, Muted);
+        Label(hint, "WASD  Walk     Shift  Run     Space  Jump     F  Talk, open, use     E  Greet somebody     1 2 3  Hands, bat, handgun     4  Throw paper     P  Phone     Esc  Menu", 22, Muted);
 
         var toast = Box(root, "Notice", rounded, new Color(0.36f, 0.2f, 0.03f, 0.95f), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(0, 60));
         Row(toast, 28, 0);
@@ -59,7 +59,9 @@ public static class Hud
         Touching(view, rounded, boss, touch);
         Meeting(root, rounded, boss, floor, server);
         Talk(root, rounded, boss, floor, server);
-        Computer(root, rounded, boss, floor, server, computer);
+        var company = Wire.Set(canvas.gameObject.AddComponent<CompanyChat>(), ("floor", floor), ("server", server));
+        Computer(root, rounded, boss, floor, server, computer, company);
+        Phone(root, rounded, boss, floor, server, company);
 
         var menu = Group(root, "Menu");
         Stretch(menu);
@@ -244,7 +246,7 @@ public static class Hud
     }
 
     // What is on the boss's own computer.
-    static void Computer(RectTransform root, Sprite rounded, BossController boss, OfficeFloor floor, OfficeServer server, OfficeComputer computer)
+    static void Computer(RectTransform root, Sprite rounded, BossController boss, OfficeFloor floor, OfficeServer server, OfficeComputer computer, CompanyChat company)
     {
         var panel = Sheet(root, "Boss Computer", rounded);
         panel.sizeDelta = new Vector2(1640, 940);
@@ -322,13 +324,113 @@ public static class Hud
         var words = Field(write, rounded, "Write a message. In a group, use a name to ask that person.");
         var send = Button(write, rounded, "Send", Accent, 92, 150);
 
-        Wire.Set(panel.gameObject.AddComponent<ComputerPanel>(), ("boss", boss), ("floor", floor), ("server", server), ("computer", computer),
+        Wire.Set(panel.gameObject.AddComponent<ComputerPanel>(), ("boss", boss), ("floor", floor), ("server", server), ("computer", computer), ("company", company),
             ("group", panel.GetComponent<CanvasGroup>()), ("peopleTab", peopleTab), ("chatTab", chatTab), ("chatTabLabel", Changing(chatTab)), ("close", close),
             ("peoplePage", people.GetComponent<CanvasGroup>()), ("personRow", personRow), ("personName", personName), ("personState", personState), ("personMind", personMind),
             ("screen", picture.GetComponent<RawImage>()), ("noScreen", noScreen), ("message", message), ("callIn", callIn), ("callInLabel", Changing(callIn)),
             ("stop", stop), ("stopLabel", Changing(stop)), ("goHome", home), ("goHomeLabel", Changing(home)), ("meeting", meeting), ("meetingLabel", Changing(meeting)), ("answer", answer),
             ("chatPage", chat.GetComponent<CanvasGroup>()), ("roomRow", roomRow), ("roomName", roomName), ("roomMembers", members),
             ("log", log), ("words", words), ("send", send));
+    }
+
+    // A phone that slides up from the lower right corner.
+    static void Phone(RectTransform root, Sprite rounded, BossController boss, OfficeFloor floor, OfficeServer server, CompanyChat company)
+    {
+        var glass = new Color(0.985f, 0.987f, 0.99f);
+        var all = Group(root, "Boss Phone");
+        Stretch(all);
+        var phone = Box(all, "Phone", rounded, new Color(0.05f, 0.052f, 0.06f), new Vector2(1, 0), new Vector2(-64, 40), new Vector2(470, 920), 58);
+        var frame = Box(phone, "Frame", rounded, new Color(0.62f, 0.63f, 0.65f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, 60);
+        Place(frame, Vector2.zero, Vector2.one, new Vector2(-3, -3), new Vector2(3, 3));
+        var edge = Box(phone, "Edge", rounded, new Color(0.03f, 0.03f, 0.035f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, 58);
+        Stretch(edge);
+        var screen = Box(phone, "Screen", rounded, glass, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, 46);
+        Stretch(screen, 13, 13);
+
+        var time = Text(screen, "Time", 21, Ink);
+        time.fontStyle = FontStyles.Bold;
+        Place(time.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(34, -48), new Vector2(-200, -16));
+        var island = Box(screen, "Camera", rounded, Color.black, new Vector2(0.5f, 1), new Vector2(0, -15), new Vector2(112, 32), 16);
+        island.GetComponent<Image>().raycastTarget = false;
+        var away = Button(screen, rounded, "Done", glass, 40, 96);
+        Place((RectTransform)away.transform, Vector2.one, Vector2.one, new Vector2(-116, -56), new Vector2(-20, -14));
+
+        var back = Button(screen, rounded, "Chats", Control, 40, 90);
+        Place((RectTransform)back.transform, new Vector2(1, 1), Vector2.one, new Vector2(-116, -112), new Vector2(-24, -72));
+        var title = Text(screen, "Title", 34, Ink);
+        title.fontStyle = FontStyles.Bold;
+        title.overflowMode = TextOverflowModes.Ellipsis;
+        Place(title.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(26, -112), new Vector2(-124, -66));
+        var about = Text(screen, "About", 19, Muted);
+        about.overflowMode = TextOverflowModes.Ellipsis;
+        Place(about.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(26, -140), new Vector2(-24, -112));
+
+        RectTransform PhonePage(string name)
+        {
+            var page = Group(screen, name);
+            Place(page, Vector2.zero, Vector2.one, new Vector2(14, 92), new Vector2(-14, -150));
+            return page;
+        }
+
+        var list = PhonePage("Chats Page");
+        var row = List(list, rounded, "Chats", 410, 78);
+        Stretch((RectTransform)row.transform.parent.parent);
+
+        var talk = PhonePage("Chat Page");
+        var log = Log(talk, "Messages", rounded, 275f);
+        Place((RectTransform)log.transform, Vector2.zero, Vector2.one, new Vector2(4, 74), new Vector2(-4, 0));
+        var write = Line(talk, "Write", 64);
+        Place(write, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 64));
+        var words = Field(write, rounded, "Message");
+        var send = Button(write, rounded, "Send", Accent, 64, 96);
+
+        var going = PhonePage("Life Page");
+        var area = going.gameObject.AddComponent<RectMask2D>();
+        area.padding = Vector4.zero;
+        var life = Text(going, "Words", 24, Ink);
+        life.textWrappingMode = TextWrappingModes.Normal;
+        life.alignment = TextAlignmentOptions.TopLeft;
+        life.lineSpacing = 4;
+        life.rectTransform.anchorMin = new Vector2(0, 1);
+        life.rectTransform.anchorMax = Vector2.one;
+        life.rectTransform.pivot = new Vector2(0.5f, 1f);
+        life.rectTransform.sizeDelta = new Vector2(-24, 0);
+        life.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        going.gameObject.AddComponent<Image>().color = Color.clear;
+        var scroll = going.gameObject.AddComponent<ScrollRect>();
+        scroll.content = life.rectTransform;
+        scroll.viewport = going;
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 30f;
+
+        var tabs = Line(screen, "Tabs", 60);
+        Place(tabs, Vector2.zero, new Vector2(1, 0), new Vector2(18, 22), new Vector2(-18, 82));
+        var chatsTab = Button(tabs, rounded, "Chats", Control, 58, 0);
+        var lifeTab = Button(tabs, rounded, "Office Life", Control, 58, 0);
+        foreach (var tab in new[] { chatsTab, lifeTab })
+        {
+            var colors = tab.colors;
+            colors.disabledColor = Chosen;
+            tab.colors = colors;
+        }
+        var bar = Box(screen, "Home Bar", rounded, Ink, new Vector2(0.5f, 0), new Vector2(0, 9), new Vector2(140, 5), 3);
+        bar.GetComponent<Image>().raycastTarget = false;
+
+        var pocket = Box(root, "Phone in the Pocket", rounded, Panel, new Vector2(1, 0), new Vector2(-32, 28), new Vector2(0, 54));
+        Row(pocket, 22, 0);
+        var pocketGroup = pocket.gameObject.AddComponent<CanvasGroup>();
+        pocketGroup.blocksRaycasts = pocketGroup.interactable = false;
+        var pocketLabel = Text(pocket, "Text", 22, Ink);
+
+        var sound = all.gameObject.AddComponent<AudioSource>();
+        sound.playOnAwake = false;
+        sound.volume = 0.6f;
+        Wire.Set(all.gameObject.AddComponent<PhonePanel>(), ("boss", boss), ("floor", floor), ("server", server), ("company", company),
+            ("group", all.GetComponent<CanvasGroup>()), ("phone", phone), ("sound", sound), ("buzz", Sounds.Load("PhoneBuzz")), ("time", time), ("title", title), ("about", about),
+            ("back", back), ("chatsTab", chatsTab), ("lifeTab", lifeTab), ("chatsLabel", Changing(chatsTab)), ("away", away),
+            ("listPage", list.GetComponent<CanvasGroup>()), ("row", row), ("talkPage", talk.GetComponent<CanvasGroup>()), ("log", log), ("words", words), ("send", send),
+            ("lifePage", going.GetComponent<CanvasGroup>()), ("life", life), ("pocket", pocketGroup), ("pocketLabel", pocketLabel));
     }
 
     // A scrolling list down the left side, with one hidden row to copy.

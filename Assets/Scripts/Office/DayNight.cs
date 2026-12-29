@@ -27,6 +27,8 @@ public class DayNight : MonoBehaviour
     Traffic traffic;
     CityLights city;
     Ambience ambience;
+    Weather weather;
+    float shownClouds;
     float shown = -1f;
 
     void Start()
@@ -38,6 +40,7 @@ public class DayNight : MonoBehaviour
         traffic = FindFirstObjectByType<Traffic>();
         city = FindFirstObjectByType<CityLights>();
         ambience = FindFirstObjectByType<Ambience>();
+        weather = FindFirstObjectByType<Weather>();
     }
 
     void OnDestroy() => Destroy(sky);
@@ -46,6 +49,7 @@ public class DayNight : MonoBehaviour
     {
         var hour = OfficeTime.Hour;
         var day = OfficeTime.Daylight;
+        var clouds = weather != null ? weather.Clouds : 0f;
         // The sun is up from half past six to half past six.
         var way = Mathf.InverseLerp(6.5f, 18.5f, hour);
         var height = hour > 6.5f && hour < 18.5f ? Mathf.Sin(way * Mathf.PI) : 0f;
@@ -53,7 +57,7 @@ public class DayNight : MonoBehaviour
         {
             sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(1f, 50f, height), Mathf.Lerp(75f, 230f, way), 0f);
             sun.color = Color.Lerp(low, noon, Mathf.Sqrt(height));
-            sun.intensity = brightest * Mathf.SmoothStep(0f, 1f, height * 3f);
+            sun.intensity = brightest * Mathf.SmoothStep(0f, 1f, height * 3f) * Mathf.Lerp(1f, 0.12f, clouds);
         }
         else
         {
@@ -63,23 +67,28 @@ public class DayNight : MonoBehaviour
         }
         sky.SetVector(Sun, -sun.transform.forward);
 
-        if (Mathf.Abs(day - shown) < 0.002f && shown >= 0f)
+        if (Mathf.Abs(day - shown) < 0.002f && Mathf.Abs(clouds - shownClouds) < 0.004f && shown >= 0f)
         {
             return;
         }
         shown = day;
+        shownClouds = clouds;
+        var grey = Color.Lerp(new Color(0.045f, 0.05f, 0.065f), new Color(0.52f, 0.56f, 0.61f), day);
+        Color Under(Color clear, float shade) => Color.Lerp(clear, grey * shade, clouds * 0.9f);
         var dusk = 1f - Mathf.Abs(day * 2f - 1f);
         dusk *= dusk;
-        var horizon = Mix(new Color(0.055f, 0.07f, 0.12f), new Color(0.66f, 0.79f, 0.90f), new Color(0.98f, 0.60f, 0.38f), day, dusk);
+        var horizon = Mix(new Color(0.055f, 0.07f, 0.12f), new Color(0.66f, 0.79f, 0.90f), new Color(0.93f, 0.66f, 0.50f), day, dusk);
+        horizon = Under(horizon, 1f);
         sky.SetColor(Horizon, horizon);
-        sky.SetColor(Top, Mix(new Color(0.008f, 0.014f, 0.035f), new Color(0.13f, 0.33f, 0.68f), new Color(0.17f, 0.22f, 0.42f), day, dusk));
-        sky.SetColor(Glow, Mix(new Color(0.10f, 0.13f, 0.20f), new Color(1f, 0.93f, 0.80f), new Color(1f, 0.52f, 0.24f), day, dusk));
-        sky.SetColor(Cloud, Mix(new Color(0.06f, 0.07f, 0.10f), new Color(1f, 1f, 1f), new Color(1f, 0.66f, 0.50f), day, dusk));
-        sky.SetColor(Shade, Mix(new Color(0.03f, 0.035f, 0.055f), new Color(0.66f, 0.72f, 0.80f), new Color(0.42f, 0.34f, 0.42f), day, dusk));
-        sky.SetFloat(Disc, Mathf.Lerp(3f, 14f, day));
-        sky.SetFloat(Stars, Mathf.Clamp01(1f - day * 3f));
+        sky.SetColor(Top, Under(Mix(new Color(0.008f, 0.014f, 0.035f), new Color(0.13f, 0.33f, 0.68f), new Color(0.20f, 0.27f, 0.46f), day, dusk), 0.72f));
+        sky.SetColor(Glow, Mix(new Color(0.10f, 0.13f, 0.20f), new Color(1f, 0.93f, 0.80f), new Color(1f, 0.60f, 0.34f), day, dusk) * (1f - clouds * 0.85f));
+        sky.SetColor(Cloud, Under(Mix(new Color(0.06f, 0.07f, 0.10f), new Color(1f, 1f, 1f), new Color(1f, 0.72f, 0.58f), day, dusk), 1.12f));
+        sky.SetColor(Shade, Under(Mix(new Color(0.03f, 0.035f, 0.055f), new Color(0.66f, 0.72f, 0.80f), new Color(0.42f, 0.36f, 0.44f), day, dusk), 0.8f));
+        sky.SetFloat(Disc, Mathf.Lerp(3f, 14f, day) * (1f - clouds));
+        sky.SetFloat(Stars, Mathf.Clamp01(1f - day * 3f) * (1f - clouds));
         RenderSettings.fogColor = horizon * 0.94f;
-        RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.045f, 0.06f, 0.11f), new Color(0.62f, 0.72f, 0.86f), day);
+        RenderSettings.reflectionIntensity = Mathf.Lerp(0.12f, 1f, day) * (1f - clouds * 0.65f);     // the sky on glass and wet streets
+        RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.045f, 0.06f, 0.11f), new Color(0.62f, 0.72f, 0.86f), day) * (1f - clouds * 0.2f);
         RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.05f, 0.05f, 0.07f), new Color(0.6f, 0.63f, 0.66f), day);
         RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.03f, 0.03f, 0.035f), new Color(0.34f, 0.33f, 0.31f), day);
         foreach (var probe in reflections)
@@ -101,5 +110,5 @@ public class DayNight : MonoBehaviour
     }
 
     // Between night and day, with the colors of sunrise and sunset in the middle.
-    static Color Mix(Color night, Color noon, Color low, float day, float dusk) => Color.Lerp(Color.Lerp(night, noon, day), low, dusk * 0.8f);
+    static Color Mix(Color night, Color noon, Color low, float day, float dusk) => Color.Lerp(Color.Lerp(night, noon, day), low, dusk * 0.7f);
 }
