@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-3190379786558613107
+--- !u!114 &-6144797277742604209
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -41,10 +41,10 @@ MonoBehaviour:
   m_Name: OfficeLook
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: 8313224438499275145}
-  - {fileID: 497417222521260352}
-  - {fileID: -3190379786558613107}
---- !u!114 &497417222521260352
+  - {fileID: 3352130308947260521}
+  - {fileID: 2903150656956516549}
+  - {fileID: -6144797277742604209}
+--- !u!114 &2903150656956516549
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -94,7 +94,7 @@ MonoBehaviour:
   dirtIntensity:
     m_OverrideState: 0
     m_Value: 0
---- !u!114 &8313224438499275145
+--- !u!114 &3352130308947260521
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}

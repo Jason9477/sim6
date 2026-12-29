@@ -38,6 +38,8 @@ public class MeetingScreen : Usable
     bool revealing;
     readonly float[] reveal = new float[4];
 
+    ChartView chart;    // the speaker's own figures, beside the slide
+
     bool OnScreen => floor.Meeting || floor.Presenting;
 
     public override string Detail => Pages[page];
@@ -60,6 +62,7 @@ public class MeetingScreen : Usable
         {
             points[i].font = OfficeFonts.Text;
         }
+        chart = ChartView.Make(transform, new Vector3(barLength * 0.24f, -0.09f, -0.004f), barLength * 0.54f, 0.6f, 0.62f);
         Turn();
     }
 
@@ -97,6 +100,7 @@ public class MeetingScreen : Usable
     {
         if (shown != MeetingScene)
         {
+            chart.Show(null);
             Layout(0);
             heading.text = shown == 0 ? "Agent Office" : Pages[shown];
             var row = "";
@@ -135,6 +139,9 @@ public class MeetingScreen : Usable
     void WriteMeeting()
     {
         SyncSlide();
+        var figures = layout == 2 && floor.Speaker != null && OfficeCharts.Current != null && clear > 0.5f ? OfficeCharts.Current.Of(floor.Speaker.Info.name) : null;
+        chart.Show(figures);
+        Narrow(figures != null);
         Set(heading, layout == 2 ? floor.Presenting ? "For you" : "Update" : floor.Summary.Length > 0 ? "Summary" : floor.Brief.Count > 0 ? "So far" : "Meeting");
         var total = floor.Turns;
         var done = floor.TurnsDone;
@@ -276,6 +283,21 @@ public class MeetingScreen : Usable
         }
         var lines = actions.Split('\n');
         return "<b>Next steps</b>\n" + string.Join("\n", lines, 0, Mathf.Min(MostLines + 1, lines.Length));
+    }
+
+    // The points make room for the chart.
+    void Narrow(bool half)
+    {
+        var width = half ? barLength * 0.42f : barLength;
+        if (Mathf.Approximately(points[0].rectTransform.sizeDelta.x, width))
+        {
+            return;
+        }
+        foreach (var point in points)
+        {
+            point.rectTransform.sizeDelta = new Vector2(width, point.rectTransform.sizeDelta.y);
+            point.transform.localPosition = new Vector3((width - barLength) * 0.5f, point.transform.localPosition.y, point.transform.localPosition.z);
+        }
     }
 
     // Without next steps beside them, the points get the whole width.

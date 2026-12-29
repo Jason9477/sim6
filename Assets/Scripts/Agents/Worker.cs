@@ -259,6 +259,42 @@ public partial class Worker : MonoBehaviour, ISpeaker
         glanceUntil = Time.time + seconds;
     }
 
+    Worker chatWith;        // the coworker they stopped for on the way
+    float chatUntil, chatLatest;
+
+    // They stay for as long as somebody still has something to say.
+    bool Chatting
+    {
+        get
+        {
+            if (chatWith == null || IsDown || Time.time > chatLatest || chatWith.IsDown)
+            {
+                return false;
+            }
+            if (Line.Length > 0 || chatWith.Line.Length > 0)
+            {
+                chatUntil = Mathf.Max(chatUntil, Time.time + 4f);
+            }
+            return Time.time < chatUntil;
+        }
+    }
+
+    Quaternion Towards(Worker other)
+    {
+        var way = other.transform.position - transform.position;
+        way.y = 0f;
+        return way.sqrMagnitude < 0.01f ? transform.rotation : Quaternion.LookRotation(way);
+    }
+
+    // Stops on the way for a few words with a coworker.
+    public void StopFor(Worker other)
+    {
+        chatWith = other;
+        chatUntil = Time.time + 9f;         // the first words need a moment
+        chatLatest = Time.time + 50f;
+        Glance(other.HeadPosition, 4f);
+    }
+
     // The boss says hello: look up for a few seconds.
     public void Greet()
     {
@@ -1192,12 +1228,12 @@ public partial class Worker : MonoBehaviour, ISpeaker
             {
                 break;
             }
-            if (listening || together && BossIsBehind(destination))
+            if (listening || Chatting || together && BossIsBehind(destination))
             {
-                // Stop on the spot for the boss, then carry on.
+                // Stop on the spot for the boss or a coworker, then carry on.
                 walker.isStopped = true;
                 walker.updateRotation = false;
-                StandStill(transform.rotation, "Stand");
+                StandStill(Chatting ? Towards(chatWith) : transform.rotation, "Stand");
                 giveUp += Time.deltaTime;
                 yield return null;
                 continue;
