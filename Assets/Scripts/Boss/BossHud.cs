@@ -196,9 +196,9 @@ public class BossHud : MonoBehaviour
     // A message in the company chat. Only what is meant for the boss pops up.
     void OnPosted(AgentMessage message)
     {
-        if (message.@event == "direct" && message.to == "boss" && !boss.AtComputer)
+        if (message.@event == "direct" && message.to == "boss" && !boss.AtComputer && !boss.PhoneOut)
         {
-            Notice($"{message.sender} sent you a message   <color=#D9E2E6><noparse>{StatusText.Short(message.say, 70)}</noparse></color>");
+            Notice($"{message.sender}   <color=#D9E2E6><noparse>{StatusText.Short(message.say, 70)}</noparse></color>");
         }
     }
 
