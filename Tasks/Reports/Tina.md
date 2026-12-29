@@ -1,9 +1,9 @@
-# Tina: GreetingCard
+# Tina: PhotoWall
 
-- Assets/Scripts/Office/GreetingCard.cs, a MonoBehaviour for the folded card in a light oak envelope.
-- For(name) starts a new card for that person and clears old lines and signers.
-- Sign(who, line) adds a trimmed line; returns false if who already signed, the line is blank, or the card has eight lines.
-- Recipient and Lines are read-only, so a later script can show the text on the card.
-- Connection: whoever places the card on the desk calls For, then Sign for each teammate.
-- Not sure: the extra false cases (blank line, full card) go beyond the brief; the card is not yet placed in any scene or built as a prefab.
+- Assets/Scripts/Office/PhotoWall.cs, a MonoBehaviour for up to six picture frames on a wall, newest photo first.
+- On each PhonePhoto.Taken it copies PhonePhoto.Last into its own texture, since the phone destroys Last on the next shot.
+- Frames with no photo are hidden (Renderer disabled); when a seventh photo arrives the oldest copy is destroyed.
+- All copies are destroyed when the wall is destroyed.
+- Connection: a Renderer array (six pictures) and a PhonePhoto reference, set in the builder with Wire.Set.
+- Not sure: copies are full screen size, so six of them use a lot of memory; photos are session-only, not reloaded from the Photos folder on the next play; the picture is not aspect-fixed to its frame.
 - Not compiled or tested in Unity.
