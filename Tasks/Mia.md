@@ -1,11 +1,11 @@
 # Mia
 
-## Review of the plan
+## Review of PLAN2
 
-A very good plan: concrete, in the right order, and it uses what the game already has. All five proposals go ahead now, one per person.
+Taken. The market strip on the notice board is built. The studio screens showed the briefs already when you wrote the plan: `Office/StudioBrief.cs`. Search the folder for a word such as "Brief" before you propose something. The morning meeting is Ryan's next job, but only when the boss agrees to it with a key.
 
 ## Next job
 
-The office has new research: Chloe, Sophie and Ken look at the Taiwan stock market, and Emma, Claire and Amy at the US market. Each team writes a daily brief, prints it and brings it to the boss. Write `Tasks/PLAN2.md`: three proposals for how the office can show this well, such as what the big screen in the studio shows, how the teams talk about their finds, and a short morning meeting. Same form as your first plan. Only facts and research, never advice to buy or sell.
+Write `Tasks/PLAN3.md`: five small things that make the people here feel more like people with a life of their own, such as habits, running jokes or favours between friends. For each: what the boss sees, the class it starts from (look it up and name a method that exists), and who should build it. Forty lines at most. Text only, no code.
 
-One new file, committed and pushed to your branch with your Git tools. Do not change other files. Start with your update, so that you have the current game. Your report goes into `Tasks/Reports/Mia.md`, at most ten lines: what you read and what you are not sure about.
+One new file, committed and pushed to your branch with your Git tools. Start with your update. Your report goes into `Tasks/Reports/Mia.md`, at most ten lines.
