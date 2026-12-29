@@ -1,8 +1,8 @@
-# Jack: CrosswalkWaits
+# Jack: Umbrellas
 
-- `Assets/Scripts/City/CrosswalkWaits.cs` puts a few still people on the pavement at the kerb of each crossing, about one in three per corner and way of crossing, at most 500.
-- They stand facing across the road they wait to cross, and turn their heads (yaw, up to 12 degrees) while the light is red for them. When it is green they look straight at the road.
-- Drawn with Graphics.RenderMeshInstanced: bodies and legs, like Pedestrians.cs. Uses Crossings.GreenLeft, middles and halves, CityView.Seen, CityMap.Ground and Kerb.
-- Connection: needs `crossings`, `material`, `bodies` and `legs` set by whoever builds the city, the same way as Pedestrians; nothing else is changed.
-- Not sure: they never walk off when the light turns green, they just look at the road; the kerb positions are estimated from halves, not checked against the sidewalk lines.
-- Not compiled or tested in Unity by me; the code only uses names I checked with grep.
+- `Assets/Scripts/City/Umbrellas.cs` draws an umbrella over each person who waits at a crossing, in five colours picked at random per person.
+- `Open` (0 to 1, property) sets how far they are open: 0 is furled and small at hand height, 1 is open at 2.1 m. The change is eased with SmoothStep.
+- Drawn with Graphics.RenderMeshInstanced, one call per colour, like CrosswalkWaits. Uses CityView.Seen and Camera.main.
+- Connection: needs `feet`, `facings`, `materials` (five) and `canopy` set by the builder, and `Weather` sets `Open`. The one line needed in CrosswalkWaits is a public getter for each waiter's At and Facing (e.g. `public Vector3[] Feet` and `public Quaternion[] Facings`, filled in Awake). I did not change it.
+- Not sure: the height and the size of the furled canopy are guesses; the canopy mesh must be built with its base at the origin.
+- Not compiled or tested in Unity by me; the code only uses names I checked by reading the files.
