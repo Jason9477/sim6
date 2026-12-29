@@ -92,7 +92,8 @@ public class BossController : MonoBehaviour
 
     // A conversation, the computer or the menu has the mouse and keyboard.
     public bool MeetingTyping { get; private set; }
-    public bool Busy => Paused || AtComputer || Partner != null || MeetingTyping;
+    public bool PhoneOut { get; private set; }      // their own phone, which works anywhere
+    public bool Busy => Paused || AtComputer || PhoneOut || Partner != null || MeetingTyping;
 
     // The list of things to do with somebody is open, so the number keys belong to it.
     public bool Choosing { get; set; }
@@ -111,6 +112,7 @@ public class BossController : MonoBehaviour
     public event Action<Worker> Called;
     public event Action<bool> PauseChanged;
     public event Action<bool> ComputerChanged;
+    public event Action<bool> PhoneChanged;
     public event Action<Vector3> Reached;
     public event Action Sipped;
 
@@ -179,6 +181,13 @@ public class BossController : MonoBehaviour
         AtComputer = open;
         ShowCursor();
         ComputerChanged?.Invoke(open);
+    }
+
+    public void TakeOutPhone(bool open)
+    {
+        PhoneOut = open;
+        ShowCursor();
+        PhoneChanged?.Invoke(open);
     }
 
     void ShowCursor()
@@ -277,6 +286,10 @@ public class BossController : MonoBehaviour
         else if (AtComputer)
         {
             OpenComputer(false);
+        }
+        else if (PhoneOut)
+        {
+            TakeOutPhone(false);
         }
         else
         {

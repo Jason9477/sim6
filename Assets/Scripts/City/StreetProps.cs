@@ -42,7 +42,7 @@ public class StreetProps : MonoBehaviour
         var colours = new[]
         {
             new Color(.20f, .30f, .24f), new Color(.80f, .10f, .07f), new Color(.66f, .68f, .70f),
-            new Color(.10f, .11f, .13f), new Color(.94f, .94f, .92f)
+            new Color(.10f, .11f, .13f), new Color(.13f, .27f, .30f)
         };
         var area = new Bounds(new Vector3(CityMap.StreetX(0) + CityMap.BlockX / 2f, Base + 2f, CityMap.StreetZ(0) + CityMap.BlockZ / 2f),
             new Vector3(CityMap.BlockX + 40f, 10f, CityMap.BlockZ + 40f));
