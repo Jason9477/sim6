@@ -138,7 +138,7 @@ public static class Hud
     static void Meeting(RectTransform root, Sprite rounded, BossController boss, OfficeFloor floor, OfficeServer server)
     {
         var panel = Sheet(root, "Meeting", rounded);
-        Place(panel, Vector2.zero, Vector2.zero, new Vector2(36, 36), new Vector2(656, 476));
+        Place(panel, Vector2.zero, Vector2.zero, new Vector2(36, 36), new Vector2(556, 436));
         panel.GetComponent<CanvasGroup>().alpha = 0f;
         var stack = panel.gameObject.AddComponent<VerticalLayoutGroup>();
         stack.padding = new RectOffset(26, 26, 22, 22);
@@ -152,7 +152,7 @@ public static class Hud
         var progress = Text(top, "Progress", 21, Muted);
         progress.alignment = TextAlignmentOptions.MidlineRight;
         Grow(progress);
-        var log = Log(panel, "Said", rounded, 470f);
+        var log = Log(panel, "Said", rounded, 380f);
         var tall = log.gameObject.AddComponent<LayoutElement>();
         tall.flexibleHeight = 1;
         tall.minHeight = 180;
@@ -164,6 +164,30 @@ public static class Hud
         Wire.Set(panel.gameObject.AddComponent<MeetingPanel>(), ("boss", boss), ("floor", floor), ("server", server), ("group", panel.GetComponent<CanvasGroup>()),
             ("heading", heading), ("progress", progress), ("log", log), ("hint", hint), ("writing", write.gameObject.TryGetComponent<CanvasGroup>(out var shown) ? shown : write.gameObject.AddComponent<CanvasGroup>()),
             ("words", words), ("send", send), ("end", end));
+        Subtitle(root, rounded, boss, floor);
+    }
+
+    static void Subtitle(RectTransform root, Sprite rounded, BossController boss, OfficeFloor floor)
+    {
+        var panel = Sheet(root, "Meeting Subtitle", rounded);
+        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0f);
+        panel.pivot = new Vector2(0.5f, 0f);
+        panel.anchoredPosition = new Vector2(180, 36);
+        panel.sizeDelta = new Vector2(1060, 160);
+        var stack = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+        stack.padding = new RectOffset(40, 40, 20, 26);
+        stack.spacing = 4;
+        stack.childControlWidth = true;
+        stack.childControlHeight = true;
+        stack.childForceExpandHeight = false;
+        panel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        var person = Text(panel, "Person", 30, Accent);
+        person.fontStyle = FontStyles.Bold;
+        var words = Text(panel, "Words", 42, Ink);
+        words.textWrappingMode = TextWrappingModes.Normal;
+        var group = panel.GetComponent<CanvasGroup>();
+        group.blocksRaycasts = false;
+        Wire.Set(panel.gameObject.AddComponent<MeetingSubtitle>(), ("floor", floor), ("boss", boss), ("group", group), ("person", person), ("words", words));
     }
 
     static void Talk(RectTransform root, Sprite rounded, BossController boss, OfficeFloor floor, OfficeServer server)

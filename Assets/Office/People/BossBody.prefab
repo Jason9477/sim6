@@ -816,7 +816,7 @@ MonoBehaviour:
   skullFromEyes: {x: 0, y: -0.13, z: -0.2}
   mugAt: {x: 0.19, y: -0.24, z: 0.4}
   mugAtMouth: {x: 0.03, y: -0.13, z: 0.17}
-  handleAt: {x: 0.058, y: 0.045, z: 0}
+  handleAt: {x: 0.06, y: 0.045, z: -0.018}
   handleTurn: {x: 0, y: -30, z: 0}
   gripCurl: 42
   touch: {fileID: 0}

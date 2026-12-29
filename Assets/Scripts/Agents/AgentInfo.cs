@@ -74,6 +74,7 @@ public class ChatLine
     public string text = "";
     public double at;
     public string when = "";      // on the office's own clock
+    public int read;              // how many have read what the boss wrote
 }
 
 // Real figures of a team, drawn by ChartView.

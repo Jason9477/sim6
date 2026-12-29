@@ -130,7 +130,7 @@ public class CompanyChat : MonoBehaviour
         foreach (var line in lines)
         {
             var time = line.when.Length > 0 ? line.when : DateTimeOffset.FromUnixTimeMilliseconds((long)(line.at * 1000)).ToLocalTime().ToString("HH:mm");
-            log.Add(line.who == "boss", line.who == "boss" ? time : $"{line.name}   {time}", line.text);
+            log.Add(line.who == "boss", line.who == "boss" ? line.read > 0 ? $"{time}   Read by {line.read}" : time : $"{line.name}   {time}", line.text);
         }
     }
 }

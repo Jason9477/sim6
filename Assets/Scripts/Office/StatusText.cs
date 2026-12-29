@@ -34,6 +34,7 @@ public static class StatusText
             case "delegating": return "Asking for help";
             case "ready": return "Available";
             case "chat": return "On the company chat";
+            case "treat": return "Making a coworker a coffee";
             case "serve": return "Getting you a coffee";
             case "show": return "Showing you their work";
             case "page": return "Bringing you a page";

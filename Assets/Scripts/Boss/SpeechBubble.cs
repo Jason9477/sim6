@@ -13,6 +13,8 @@ public class SpeechBubble : MonoBehaviour
     [SerializeField] Color inner = new Color(0.93f, 0.95f, 0.98f, 0.9f);
     [SerializeField] GameObject trail;      // the small circles that lead to a thought
 
+    [SerializeField] Color talking = new Color(0f, 0.4f, 0.84f, 0.96f);
+
     string shown = "";
 
     public RectTransform Rect => (RectTransform)transform;
@@ -36,6 +38,14 @@ public class SpeechBubble : MonoBehaviour
         trail.SetActive(false);
         var next = $"<size=78%><color=#B9C6CE>{person}</color></size>\n<color=#FFFFFF>{line}</color>";
         Fit(next);
+    }
+
+    // Over whoever has the floor in a meeting. The words are in the subtitle.
+    public void Talking(string person)
+    {
+        back.color = talking;
+        trail.SetActive(false);
+        Fit($"<b><color=#FFFFFF>{person}</color></b>");
     }
 
     void Fit(string next)

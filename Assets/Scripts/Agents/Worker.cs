@@ -574,6 +574,7 @@ public partial class Worker : MonoBehaviour, ISpeaker
         {
             case "coffee":
             case "serve":
+            case "treat":
             case "show":
             case "page":
             case "present":
@@ -625,6 +626,9 @@ public partial class Worker : MonoBehaviour, ISpeaker
                     break;
                 case "serve":
                     yield return Serve();
+                    break;
+                case "treat":
+                    yield return Treat();
                     break;
                 case "show":
                     yield return ShowWork();

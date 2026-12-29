@@ -65,14 +65,19 @@ public class SpeechBubbles : MonoBehaviour
         var at = view.WorldToViewportPoint(head);
         var distance = Vector3.Distance(view.transform.position, head);
         var waiting = speaker.Urgent;
-        var heard = speaker.Line.Length > 0 && distance < hearing && !Physics.Linecast(view.transform.position, head, walls, QueryTriggerInteraction.Ignore);
+        var hasFloor = floor.Meeting && speaker.Line.Length > 0 && ReferenceEquals(speaker, floor.Speaker);
+        var heard = !hasFloor && speaker.Line.Length > 0 && distance < hearing && !Physics.Linecast(view.transform.position, head, walls, QueryTriggerInteraction.Ignore);
         // The boss can tell what somebody is thinking by looking at them.
-        var thinks = !heard && !waiting && speaker.Thought.Length > 0 && distance < hearing && ReferenceEquals(speaker, boss.LookingAt);
-        var visible = at.z > 0.2f && !boss.Busy && (waiting || heard || thinks);
+        var thinks = !heard && !hasFloor && !waiting && speaker.Thought.Length > 0 && distance < hearing && ReferenceEquals(speaker, boss.LookingAt);
+        var visible = at.z > 0.2f && (!boss.Busy || hasFloor && boss.MeetingTyping) && (hasFloor || waiting || heard || thinks);
 
         if (visible)
         {
-            if (thinks)
+            if (hasFloor)
+            {
+                bubble.Talking(speaker.Name);
+            }
+            else if (thinks)
             {
                 bubble.Think(speaker.Thought);
             }
@@ -82,7 +87,7 @@ public class SpeechBubbles : MonoBehaviour
             }
             var size = area.rect.size;
             bubble.Rect.anchoredPosition = new Vector2((at.x - 0.5f) * size.x, (at.y - 0.5f) * size.y);
-            bubble.Rect.localScale = Vector3.one * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(2f, hearing, distance));
+            bubble.Rect.localScale = Vector3.one * (hasFloor ? 1.25f : 1f) * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(2f, hearing, distance));
         }
         bubble.Fade(visible);
     }
