@@ -9,12 +9,12 @@
 
 # Report: SnackRound (Jay)
 
-- Assets/Scripts/Office/SnackRound.cs: a box of twelve biscuits on the snack-room island; each biscuit is one GameObject in the biscuits array, hidden when taken.
-- Take(Transform hand) removes one biscuit when the hand is within 2.5 metres of the box and the box is not empty; it returns false otherwise.
-- The box refills once per day, when the office day number changes and the hour is 7 or later (OfficeTime).
-- Connection: the coffee code in Agents/Worker.cs does not call Take yet; a worker must call it when they pass with nothing to do.
-- Not sure: the biscuits array must be wired in the scene or the prefab, and its length should match count.
-- Not sure: a worker who walks past with nothing to do is not yet told to stop for a biscuit.
+- Assets/Scripts/Office/SnackRound.cs: a box of biscuits on the snack-room island; each biscuit is one Transform in the biscuits array, hidden when taken.
+- Reserve(Worker) and Release(Worker) let one person at a time use the box; Stand is where they stand, Next is where the hand reaches.
+- Take() returns a new copy of the biscuit for the hand and takes one out of the box; the box refills once per day from 7 o'clock (OfficeTime).
+- Connection: OfficeFloor has [SerializeField] SnackRound biscuits (property Biscuits); Worker.HaveBiscuit calls box.Take() after a coffee.
+- Not sure: the biscuits array and the Stand transform must be wired in the scene; the box is not placed there yet.
+- Not sure: Next and Take throw if the biscuits array is empty; Reserve only stops them when Left is 0.
 - Not compiled, not tested in Unity.
 
 # Report: WindowRain (Jay)
