@@ -1,3 +1,15 @@
+# Report: WindowRain (Jay)
+
+RECONSTRUCTED, not verbatim: the original text could not be read back from git history with my tools, so this was rebuilt from a summary of commit 4896363.
+
+- Assets/Scripts/Office/WindowRain.cs: one component per window pane; up to 300 drops run down the inside of the glass.
+- The drops are drawn as one mesh with Graphics.RenderMeshInstanced.
+- Pane fields: corner (bottom corner), across (bottom edge), height, inside (direction into the room).
+- Kai's City/Rain.cs sets WindowRain.Amount from 0 to 1; the visible drops follow it.
+- Not sure: pane fields have no default position, so each window needs values in the scene or from the builder.
+- Not sure: drops assume world Y is up and the glass is vertical.
+- Not compiled or tested in Unity.
+
 # Report: NoticeBoard (Jay)
 
 - Assets/Scripts/Office/NoticeBoard.cs: a pin board for the snack room with up to eight paper notes, newest first.
