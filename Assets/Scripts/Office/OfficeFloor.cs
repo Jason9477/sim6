@@ -109,6 +109,7 @@ public class OfficeFloor : MonoBehaviour
         gameObject.AddComponent<OfficeSocial>().Initialize(this);
         gameObject.AddComponent<PersonalSpace>().Initialize(this);
         gameObject.AddComponent<Greeting>().Initialize(this);
+        gameObject.AddComponent<OfficeCharts>().Initialize(this);
         foreach (var item in transform.root.GetComponentsInChildren<Transform>(true))
         {
             if (item.name != "Whiteboard") continue;

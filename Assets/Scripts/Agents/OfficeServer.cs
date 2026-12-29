@@ -159,6 +159,24 @@ public class OfficeServer : MonoBehaviour
     }
 
     // What goes on in the office besides work, the newest first, or null when offline.
+    // The figures of every team, or null when the server is off.
+    public async Task<ChartInfo[]> Charts()
+    {
+        try
+        {
+            using var response = await client.GetAsync("/charts");
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                return JsonUtility.FromJson<ChartInfos>($"{{\"charts\":{await response.Content.ReadAsStringAsync()}}}").charts;
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException || e is ObjectDisposedException || e is ArgumentException)
+        {
+            // Offline: the screens keep what they have.
+        }
+        return null;
+    }
+
     public async Task<LifeLine[]> Life()
     {
         try
@@ -177,6 +195,10 @@ public class OfficeServer : MonoBehaviour
     }
 
     public Task<string> MeetingSay(string words) => Send("/meeting-say", new Request { text = words });
+    // Two people pass each other. "" when they stop for a chat.
+    public Task<string> Passing(string first, string second) =>
+        Send("/passing", new Request { ids = new[] { first, second } });
+
     public Task<string> Nearby(string first, string second) =>
         Send("/nearby", new Request { ids = new[] { first, second } });
 
